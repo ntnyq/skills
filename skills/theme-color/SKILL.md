@@ -53,9 +53,10 @@ Use this order:
 - Keep fixed scales unchanged across theme selectors. If a nominally fixed token
   changes in dark mode, treat it as semantic until the token system is migrated.
 - CSS variables may not work inside ECharts options, Canvas operations, SVG data,
-  mock payloads, or third-party SDK configuration. Read computed tokens at the
-  rendering boundary when live theme updates are required, or retain a clearly
-  named script palette.
+  mock payloads, or third-party SDK configuration. When an API needs a concrete
+  color, resolve the token on the renderer's element or container within the
+  active theme. Refresh the value on theme changes if the renderer stays mounted.
+  Keep intentionally fixed colors in a named script palette.
 - Do not mechanically replace colors inside URLs, data URLs, SVG `url(#id)`
   references, or third-party static assets.
 - Ensure `var(--token, fallback)` uses a fallback with the same meaning and
@@ -66,14 +67,15 @@ Use this order:
 
 When the task explicitly includes color-literal normalization:
 
-- Preserve RGB channels and alpha exactly apart from the documented rounding
-  policy. Do not change token names, selectors, declarations, or style structure.
+- Preserve RGB channels, alpha, token names, selectors, and style structure.
 - Write opaque hex in lowercase. Preserve valid short hex such as `#fff`; do not
   expand it only for consistency.
 - Use `rgba(...)` for statically convertible alpha colors in this house style.
-  Round alpha to at most three decimals and remove meaningless trailing zeros.
-- Treat an alpha of 1 as opaque. Leave dynamic channels or dynamic alpha in the
-  original form when an exact static conversion is impossible.
+  For a hex alpha byte, round to at most three decimals only if converting back
+  to the nearest byte gives the original value. For existing decimal alpha,
+  keep the original precision and remove trailing zeros.
+- Treat an originally opaque color as opaque. Keep dynamic channels or alpha in
+  their original form when a static conversion would change the value.
 - Preserve CSS keywords such as `transparent`, `white`, and `black` unless the
   task is a semantic-token migration rather than a format-only cleanup.
 - In a Vue SFC color-format task, limit edits to the style block unless the user

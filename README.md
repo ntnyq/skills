@@ -18,11 +18,12 @@ Learn more about the CLI usage at [skills](https://github.com/vercel-labs/skills
 
 ## Skills
 
+- [`add-comments`](./skills/add-comments/SKILL.md) - Add multiline JSDoc, npm API examples, and dotenv comments.
 - [`data-testid`](./skills/data-testid/SKILL.md) - Design stable frontend test selector contracts.
 - [`element-plus`](./skills/element-plus/SKILL.md) - Apply ntnyq Element Plus component conventions.
 - [`naming-style`](./skills/naming-style/SKILL.md) - Apply ntnyq naming conventions for variables, constants, and types.
-- [`ntnyq-utils`](./skills/ntnyq-utils/SKILL.md) - Prefer installed `@ntnyq/utils` helpers when generating or refactoring code.
 - [`project-structure`](./skills/project-structure/SKILL.md) - Organize projects and modules with ntnyq defaults.
+- [`release-engineering`](./skills/release-engineering/SKILL.md) - Prepare and verify package and artifact releases.
 - [`theme-color`](./skills/theme-color/SKILL.md) - Preserve semantic frontend colors across themes.
 - [`typescript-npm-package`](./skills/typescript-npm-package/SKILL.md) - Create and maintain TypeScript npm packages with ntnyq defaults.
 - [`typescript-style`](./skills/typescript-style/SKILL.md) - Apply ntnyq TypeScript coding standards.
@@ -32,4 +33,4 @@ Learn more about the CLI usage at [skills](https://github.com/vercel-labs/skills
 
 ## License
 
-[MIT](./LICENSE) License © 2026-PRESENT [ntnyq](https://github.com/ntnyq)
+[MIT](./LICENSE.md) License © 2026-PRESENT [ntnyq](https://github.com/ntnyq)

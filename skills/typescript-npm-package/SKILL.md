@@ -33,16 +33,25 @@ packed artifact as the package contract; source files are implementation details
 
 - Prefer pnpm, ESM, strict TypeScript, and `src/index.ts` as the main public entry when appropriate.
 - Prefer `tsdown` for builds, with `clean: true`, declaration output, and explicit entries.
-- Prefer `tsgo --noEmit` or the project's existing typecheck command.
+- Use the project's existing typecheck command. For new packages, choose the
+  installed TypeScript compiler that supports the project's configuration.
 - Prefer Vitest for unit tests and snapshots only when they improve the review surface.
 - Prefer `oxlint`/`oxfmt` for small libraries when already present; use `@ntnyq/eslint-config` when the project uses ESLint.
-- Include `files: ["dist"]`, `type: "module"`, `sideEffects: false` when true, `publishConfig.access`, and precise `exports`.
-- For Node-targeted packages, set engines consistently with the repo, commonly `>=22.13.0` or `^22.13.0 || >=24`.
+- Use `files` and `exports` to describe the actual build output. Set
+  `type: "module"` for ESM and `publishConfig.access` where the registry needs
+  it. Set `sideEffects: false` only when every module can safely be omitted
+  when its exports are unused. List side-effectful assets or entries explicitly
+  if only some files require evaluation.
+- For Node-targeted packages, align `engines.node` with the oldest supported
+  runtime tested by the project and the Node APIs used by the shipped code.
 
 ## API Design
 
 - Keep the public API narrow and explicit. Re-export only stable types and functions.
 - Design types as part of the API, not an afterthought. Export option/result types that users need.
+- Give each exported function or public method a multiline JSDoc `@example`.
+  Check imports against the actual package entries and use `add-comments` for
+  the rest of the comment conventions when available.
 - Avoid runtime dependencies unless they materially reduce complexity or match the package's domain.
 - Use peer dependencies for host frameworks such as Vue, Vite, Rollup, Webpack, or unplugin integrations when consumers must provide them.
 - Keep implementation modules internal unless there is a clear consumer use case.
@@ -77,8 +86,9 @@ Run the repository's release-check equivalent when possible:
 
 - `pnpm format:check`
 - `pnpm lint`
-- `pnpm typecheck`
+- `pnpm typecheck` or the repository's equivalent, run directly.
 - `pnpm test`
 - `pnpm build`
-- `pnpm pack --dry-run` when package metadata or exports changed.
-- Confirm public runtime entries and exported types resolve from built output.
+- When publishable files, metadata, or exports change, pack an actual archive
+  with the repository's package manager. Inspect its contents and install it in
+  a clean consumer to verify changed runtime entries and exported types.

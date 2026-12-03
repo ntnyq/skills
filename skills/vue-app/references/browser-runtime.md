@@ -7,6 +7,9 @@ runtime failures.
 
 - Identify whether the application must work on HTTP, embedded webviews, SSR, or
   other environments that may not provide a secure browser context.
+- In SSR-capable apps, access browser globals from a browser-only lifecycle or
+  event handler. Guard shared code before reading globals such as `window`,
+  `document`, or `localStorage` if it can run on the server.
 - Before using camera, microphone, clipboard, Web Crypto, or another gated API,
   check both `window.isSecureContext` when relevant and the exact API's runtime
   availability.

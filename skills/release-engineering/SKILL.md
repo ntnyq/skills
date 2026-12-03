@@ -33,8 +33,9 @@ version, registry, channel, and repository.
 - [ ] Install and smoke-test the packed or published artifacts in an isolated
       consumer project; use only bounded retries for known registry propagation.
 - [ ] For review or dry-run tasks, report readiness without external mutations.
-      Only when live execution was requested, obtain authorization immediately
-      before the mutation, execute the approved target once, and verify its state.
+      For live execution, confirm the target matches existing authorization.
+      If authorization is missing or the target changed, obtain it before the
+      mutation. Execute the approved target once and verify its state.
 
 ## Readiness Gates
 
@@ -44,6 +45,9 @@ version, registry, channel, and repository.
   or publishing.
 - Inspect the packed file list and verify that every public export resolves from
   the artifact rather than from the source tree.
+- Publish the verified archive when the release tool accepts prebuilt artifacts.
+  When CI builds the archive, run the artifact checks on the CI output before
+  uploading it to the registry.
 - Test required peer dependencies, optional dependencies, CLIs, native bindings,
   WASM files, and sidecar packages according to the package contract.
 - Pin third-party GitHub Actions to full commit SHAs with readable version
@@ -52,25 +56,30 @@ version, registry, channel, and repository.
 
 ## Registry And Promotion Checks
 
-- Install the exact version from the intended registry and dist-tag in a clean
-  temporary project. Exercise representative public imports and commands.
+- Check that the dist-tag points to the expected version on the intended
+  registry. Install that exact version from the same registry in a clean
+  temporary project and exercise representative public imports and commands.
 - Retry only errors known to come from registry eventual consistency. Bound the
   attempts and delay; do not retry authentication, version-conflict, manifest,
   integrity, or functional-test failures.
-- Promote a prerelease only when the candidate and target versions match, the
-  candidate artifacts and commit are identified, required evidence has passed,
-  and runtime changes are absent or explicitly approved.
+- Move a dist-tag only to an exact, already published version whose artifacts
+  and commit match the approved candidate. For example, a tag move preserves
+  the version `1.2.0-rc.1`. Releasing `1.2.0` requires a separately built,
+  verified, and authorized publication.
 - Keep machine-readable readiness evidence when promotion depends on multiple
   platforms, compatibility reports, or issue-severity gates.
 
 ## Failure Handling
 
-- Stop after the first unexplained failure. Do not broaden retries, republish the
-  same immutable version, or rewrite tags to force completion.
+- Pause further external mutations after an unexplained failure. Check the
+  registry and repository state before retrying an operation with an ambiguous
+  result. Resume only through a verified recovery path within the authorized
+  target.
 - Report which external mutations succeeded, which target failed, and the safest
   recovery options.
-- Require new explicit authorization before deleting releases, moving tags,
-  deprecating versions, changing dist-tags, or publishing a replacement version.
+- Verify that the authorization covers each recovery mutation, including deleting
+  releases, moving tags, deprecating versions, changing dist-tags, or publishing
+  a replacement version.
 
 ## Anti-Patterns
 

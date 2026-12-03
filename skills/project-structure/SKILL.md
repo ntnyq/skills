@@ -160,6 +160,9 @@ src/
 - Keep framework-agnostic utilities out of component folders.
 - Verify auto-import configuration before relying on an import-free example;
   moving a file into a new directory does not make it auto-importable.
+- For a move across workspace packages, check that the destination package
+  declares the dependencies it now imports. Update affected public entries and
+  consumers together.
 - Keep generated output such as `dist`, `.nuxt`, `.output`, and `.wxt` out of source decisions.
 
 ## Anti-Patterns
@@ -175,6 +178,9 @@ After moving files, run the relevant checks:
 
 - Confirm every affected file has one clear owner and no imports still reference
   the old location.
+- Check generated route paths, route names, and auto-imported names after
+  moving framework-discovered files. Preserve the public names unless the
+  requested change includes a rename.
 - `pnpm lint`
 - `pnpm typecheck`
 - `pnpm test`

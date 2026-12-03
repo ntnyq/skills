@@ -23,8 +23,9 @@ requested user flow complete before introducing new abstractions or tools.
   reviewing route pages, CRUD flows, list/form/detail composables, tabs, or
   multi-step forms.
 - Read [browser runtime boundaries](references/browser-runtime.md) when using
-  secure-context browser APIs, generating client identifiers, or coordinating
-  runtime logging with user-facing error notifications.
+  browser-only APIs in SSR-capable apps, using secure-context capabilities,
+  generating client identifiers, or coordinating runtime logging with user-facing
+  error notifications.
 
 ## Workflow
 
@@ -72,7 +73,7 @@ requested user flow complete before introducing new abstractions or tools.
 Run the smallest meaningful validation set from the repository:
 
 - `pnpm lint`
-- `pnpm typecheck`
+- `pnpm typecheck` or the repository's equivalent, run directly.
 - `pnpm test`
 - `pnpm build`
 - For Nuxt: include `pnpm nuxt prepare` or the project's `postinstall`/typecheck script when needed.

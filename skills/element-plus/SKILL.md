@@ -32,10 +32,10 @@ changing API values for display convenience.
   and visible text, use `mr-1.5` between icon and text and wrap the text in a
   `span`. Preserve a different icon system's established spacing component or
   class instead of forcing Font Awesome markup.
-- Keep icon-only buttons accessible with an explicit label or tooltip and do not
-  apply text-button wrapping rules to them.
-- Bind loading and disabled states to the real in-flight action so duplicate
-  submissions are impossible.
+- Give icon-only buttons an accessible name with `aria-label` or
+  `aria-labelledby`. Use a tooltip for optional supplemental help.
+- Guard in-flight actions in the handler and derive loading and disabled states
+  from that workflow so repeated activation uses the same guard.
 
 ```vue
 <ElButton type="default">
@@ -70,8 +70,9 @@ changing API values for display convenience.
 - Give textarea inputs an explicit row count and `resize="none"` unless manual
   resizing is part of the requested UX. Do not add a meaningless `clearable`
   prop to a textarea.
-- Keep `ElForm` model, rules, and the form ref explicit. Validate before entering
-  submission state and restore submission/loading flags in `finally`.
+- Keep the `ElForm` model, rules, and form ref explicit. Acquire the submit
+  guard before awaiting validation. Start the request after validation succeeds
+  and release the guard in `finally`, including when validation fails.
 - Make visible required/optional/unique guidance agree with the actual rules,
   length limits, accepted file types, and server contract.
 - Keep complex payload construction, deep cloning, and API field conversion out
@@ -128,5 +129,5 @@ width.
   paths in the browser.
 - Confirm each changed column has meaningful data semantics, alignment, width,
   sorting, and empty-value rendering.
-- Run `pnpm lint`, `pnpm typecheck` or `pnpm vue-tsc --noEmit`, targeted tests,
-  and visual inspection of affected tables/forms/dialogs.
+- Run the project's lint and typecheck scripts and targeted tests. Verify the
+  accessible names and test repeated submits during async form validation.

@@ -31,7 +31,9 @@ do not silence uncertainty with assertions or unrelated refactors.
 ## Core Rules
 
 - Follow existing local conventions before applying generic preferences.
-- Prefer strict TypeScript and let inference work locally, but annotate public APIs, exported constants, callbacks, and complex generics.
+- Prefer strict TypeScript and local inference. Add explicit public types where
+  they stabilize the contract. Preserve intended literal types when declaring
+  constants and use contextual typing for local callbacks.
 - Use `type` imports and exports for type-only symbols.
 - Prefer named exports for libraries and shared modules.
 - Keep modules small and cohesive. Split only when it improves reading, testing, or API boundaries.
@@ -39,6 +41,8 @@ do not silence uncertainty with assertions or unrelated refactors.
 - Prefer plain functions for reusable logic. Add classes only when identity, lifecycle, inheritance, or encapsulated state is genuinely useful.
 - Avoid `any`. If unavoidable, isolate it near the boundary and explain it with a short comment.
 - Prefer `unknown` plus narrowing for external input.
+- Avoid double assertions such as `value as unknown as TargetType`. Use type
+  narrowing or validate and convert the value to the target type.
 - Avoid non-null assertions unless the invariant is obvious from the same scope.
 
 ## Naming
@@ -52,6 +56,8 @@ do not silence uncertainty with assertions or unrelated refactors.
 
 - Prefer discriminated unions for state machines, parse results, command variants, and async state.
 - Prefer `interface` for object shapes designed for extension; prefer `type` for unions, mapped types, aliases, and function signatures.
+- Avoid adding `readonly` modifiers to properties, arrays, or tuples unless the
+  type contract requires them.
 - Keep generic parameters meaningful and constrained.
 - Use `satisfies` to validate object literals without widening away useful inference.
 - Avoid exporting deep implementation types unless users need them.
@@ -76,10 +82,12 @@ do not silence uncertainty with assertions or unrelated refactors.
    */
   ```
 
-- Follow the repository's language and punctuation style. Do not rewrite
-  unrelated comments merely to make their formatting uniform.
-- Document exported APIs whose contract is not obvious and internal helpers
-  that represent a meaningful workflow step or branch.
+- Follow the repository's language and punctuation style. Use `add-comments`
+  for focused documentation work when available.
+- Document top-level declarations in `constants`, `utils`, and `types` modules
+  and each field of an interface in scope. Provide a JSDoc `@example` for
+  exported npm functions and public methods. Explain non-obvious workflow steps
+  and branches near the logic.
 - For an exported enum-like `as const` object, document the purpose of the
   collection and the domain meaning of each member declared directly in that
   object. Do not repeat comments for members inherited through object spread.
@@ -110,7 +118,7 @@ do not silence uncertainty with assertions or unrelated refactors.
 After non-trivial changes, run the smallest relevant set:
 
 - `pnpm lint`
-- `pnpm typecheck`
+- `pnpm typecheck` or the repository's equivalent, run directly.
 - `pnpm test`
 - `pnpm build` when emitted output or package boundaries changed.
 - Confirm public types, boundary validation, and failure behavior match the

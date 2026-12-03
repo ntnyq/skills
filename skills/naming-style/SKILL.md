@@ -35,7 +35,9 @@ change.
 - Use `camelCase` for variables, refs, computed values, functions, methods, and local helpers.
 - Prefer verb phrases for functions: `normalizeAttrName`, `matchesPattern`, `createAxiosClient`, `resolveOptions`, `getPendingKey`.
 - Prefer noun phrases for values: `stream`, `error`, `componentProps`, `pendingMap`, `constantRoutes`.
-- Use boolean prefixes: `is*`, `has*`, `can*`, `should*`, `supports*`, `enabled`.
+- Use predicate prefixes such as `is*`, `has*`, `can*`, `should*`, and
+  `supports*`. A flag can use a plain adjective such as `enabled` when the
+  containing object supplies the context.
 - Use action prefixes consistently:
   - `get*` for cheap retrieval or derived lookup.
   - `set*` for assignment/mutation.
@@ -74,7 +76,10 @@ change.
 
 ## Files And Exports
 
-- Match file names to the main export: `normalizeAttrName` in a small domain module, `useMediaStream.ts` for a composable, `types.ts` for grouped local types.
+- Match file names to the main export where that convention applies. Use
+  `useMediaStream.ts` for a composable and `types.ts` for grouped local types.
+  For framework-discovered files, follow the naming rules that determine routes,
+  entry points, or auto-imported names.
 - Use directory `index.ts` files for deliberate public aggregation, not as a dumping ground.
 - Prefer named exports. Default exports should follow framework or tooling conventions.
 - Keep public names stable, clear, and searchable.

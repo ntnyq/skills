@@ -42,9 +42,9 @@ semantics even when the visual surface is not a table.
   scattering route-name comparisons through the template.
 - Centralize derived titles, API selection, target routes, query defaults, and
   test-id scope in a composable or route-context helper.
-- Normalize route params once at the boundary, for example with
-  `String(route.params.id || '')`, then validate the result before a request.
-  Avoid repeating unchecked type assertions at call sites.
+- Validate route params once at the boundary before making a request. Narrow a
+  single ID to the expected string form and handle missing values explicitly.
+  Treat arrays as repeatable params only where the route declares them.
 - Preserve the repository's current URLs, aliases, names, menu behavior, and
   route metadata unless changing that contract is part of the task.
 
@@ -63,8 +63,9 @@ semantics even when the visual surface is not a table.
   pagination, cancellation, and reset semantics fit. Check whether it fetches
   immediately before adding a mount hook; the initial request must run once.
 - For manual requests, set loading before the request and restore it in
-  `finally`. Handle cancellation and stale responses when repeated requests can
-  overlap.
+  `finally`. When requests can overlap, give the active request ownership of
+  the result, error, and loading state so an older completion cannot overwrite
+  any of them.
 
 ## List Pages
 
@@ -93,9 +94,9 @@ semantics even when the visual surface is not a table.
   template.
 - Clone nested snapshots before resetting or handing mutable drafts to child
   components. After reset, clear validation once the DOM/form state has updated.
-- Validate before entering the submitting state. Disable reset and submit while
-  conflicting load, reset, upload, or submission work is active, and restore
-  flags in `finally`.
+- Guard submission before awaiting validation. Send the request after validation
+  succeeds and release the guard in `finally`. Disable reset and submit while
+  conflicting load, reset, upload, or submission work is active.
 - After a successful save, update the saved snapshot before navigating so an
   unsaved-change guard cannot block the success path.
 - A leave guard must handle page buttons, browser/router navigation, confirm,

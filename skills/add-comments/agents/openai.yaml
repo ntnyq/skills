@@ -1,0 +1,4 @@
+interface:
+  display_name: Add Comments
+  short_description: Document JS, TS, Vue, and dotenv files
+  default_prompt: Use $add-comments to document the requested files using ntnyq's comment conventions.

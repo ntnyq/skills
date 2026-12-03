@@ -96,8 +96,9 @@ These are coverage prompts, not a requirement to add every possible ID.
 - Let shared components accept a `testId`, `testIdScope`, or focused per-control
   IDs when they render internal interactive elements. Do not duplicate the same
   ID on the component root and its child control.
-- Keep shared component defaults deterministic, but require a caller-provided
-  scope when multiple instances could otherwise collide.
+- Give independently targeted panels a caller-provided scope when several
+  instances share a parent. Reuse action IDs inside repeated record containers
+  and scope the test locator to the intended record.
 - Do not copy a shared component's private DOM into a page merely to gain test
   access; extend its explicit testability contract instead.
 
@@ -112,7 +113,9 @@ These are coverage prompts, not a requirement to add every possible ID.
 
 ## Delivery Check
 
-- Confirm IDs are unique in every simultaneously mounted state.
+- Confirm each single-target locator resolves to one element in every relevant
+  mounted state. For repeated rows and cards, verify the record locator and the
+  action locator within that record.
 - Confirm names express stable responsibility and contain no runtime identity.
 - Check list, empty, filtered, dialog, tab, and wizard states relevant to the
   changed flow.

@@ -43,8 +43,9 @@ state, side effects, and user-visible states explicit and easy to scan.
 - Type props and emits with object/tuple syntax.
 - Keep small local prop shapes inline in `defineProps<{ ... }>()`.
 - When a component has three or more props, prefer an `interface Props` above
-  `defineProps<Props>()` so the contract remains easy to scan. Give each prop a
-  concise multiline JSDoc comment that explains its domain meaning.
+  `defineProps<Props>()` so the contract remains easy to scan. Whenever
+  `interface Props` is used, give each field a concise multiline JSDoc comment
+  about its domain meaning. Verify runtime defaults before adding `@default`.
 - Name a reusable local component props type `Props`; do not include the component
   name, such as `AppProps`. Use `XxxProps` only when exporting the type as part of
   a public API.
@@ -56,7 +57,10 @@ state, side effects, and user-visible states explicit and easy to scan.
 - Use `modelValue`/`defineModel` for two-way component state only when the parent truly owns the value.
 - Use events for user intent (`submit`, `reset`, `delete`, `applyPreset`) rather than leaking DOM details.
 - Keep prop names domain-specific and avoid boolean prop pairs that can conflict.
-- Use `withDefaults` for stable display defaults instead of scattering fallback expressions in the template.
+- Declare prop defaults at the prop boundary. Use factory functions for mutable
+  values such as arrays and objects in `withDefaults`. Use defaults in reactive
+  props destructuring when the project uses that syntax and its compiler
+  supports it.
 
 ## Slots And Public Instance APIs
 
@@ -136,7 +140,8 @@ state, side effects, and user-visible states explicit and easy to scan.
 For component changes, run the relevant checks:
 
 - `pnpm lint`
-- `pnpm typecheck` or `pnpm vue-tsc --noEmit`
+- `pnpm typecheck` or the repository's equivalent, run directly. With a local
+  `vue-tsc` and no typecheck script, use `pnpm exec vue-tsc --noEmit`.
 - `pnpm test` for logic-heavy components/composables
 - Browser inspection for visual or interactive changes.
 - Confirm each `ref` or `shallowRef` matches how its value is mutated.

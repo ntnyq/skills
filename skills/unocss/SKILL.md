@@ -43,9 +43,9 @@ the repository accepts the resulting syntax and build impact.
   `font-medium`, `font-semibold`, and `font-bold` over numeric aliases.
 - In this house style, use `lh-*` for line height instead of mixing it with
   `leading-*` forms.
-- Prefer scale utilities when values map exactly: `gap-1` for 4px, `gap-2` for
-  8px, `p-3` for 12px, `gap-4` for 16px, `gap-6` for 24px, and `gap-8` for 32px
-  under the standard Wind scale.
+- Prefer scale utilities when the configured values match the design. Check the
+  theme spacing scale and root font size before treating a `rem`-based utility
+  such as `gap-4` as an exact pixel value.
 - Use semantic dimensions such as `w-full`, `w-1/2`, `h-screen`, `min-h-screen`,
   and configured typography sizes when they express the intent.
 - Collapse identical edges with utilities such as `inset-0` instead of listing
@@ -80,11 +80,10 @@ the repository accepts the resulting syntax and build impact.
 - Build responsive layouts mobile-first: unprefixed utilities describe the
   narrow-screen base, then configured `sm:`, `md:`, `lg:`, `xl:`, or `2xl:`
   variants enhance wider screens.
-- Prefer configured built-in breakpoints over arbitrary thresholds. Keep a custom
-  breakpoint only when it is a real product/third-party contract or testing
-  proves the nearest built-in breakpoint fails.
-- When migrating a desktop-first `max-width` query, move narrow styles to the
-  unprefixed base and add the wider layout at the nearest correct breakpoint.
+- Use configured breakpoints for new layouts when they match the intended
+  thresholds. Preserve existing thresholds and boundary behavior when migrating
+  CSS. Keep the original query when the available variants express a different
+  boundary, and verify both sides of each migrated breakpoint.
 
 ## Static Extraction
 
