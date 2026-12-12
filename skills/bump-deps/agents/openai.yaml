@@ -1,0 +1,4 @@
+interface:
+  display_name: 'Bump Deps'
+  short_description: 'Upgrade dependencies and resolve compatibility issues'
+  default_prompt: 'Use $bump-deps to upgrade dependencies, fix compatibility issues, and verify the changes.'

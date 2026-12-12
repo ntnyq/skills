@@ -19,6 +19,7 @@ Learn more about the CLI usage at [skills](https://github.com/vercel-labs/skills
 ## Skills
 
 - [`add-comments`](./skills/add-comments/SKILL.md) - Add multiline JSDoc, npm API examples, and dotenv comments.
+- [`bump-deps`](./skills/bump-deps/SKILL.md) - Upgrade JavaScript and TypeScript dependencies and resolve compatibility issues.
 - [`data-testid`](./skills/data-testid/SKILL.md) - Design stable frontend test selector contracts.
 - [`element-plus`](./skills/element-plus/SKILL.md) - Apply ntnyq Element Plus component conventions.
 - [`naming-style`](./skills/naming-style/SKILL.md) - Apply ntnyq naming conventions for variables, constants, and types.
