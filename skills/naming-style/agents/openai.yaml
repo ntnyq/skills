@@ -1,4 +1,4 @@
 interface:
-  display_name: Naming Style
-  short_description: Name variables constants and types
-  default_prompt: 'Use $naming-style to name variables, constants, functions, and types consistently.'
+  display_name: 'Naming Style'
+  short_description: 'Review names for functions, variables, constants, and types'
+  default_prompt: 'Use $naming-style to review names against their usage, explain proposed changes, and flag public API changes.'

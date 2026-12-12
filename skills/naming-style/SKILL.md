@@ -1,97 +1,136 @@
 ---
 name: naming-style
-description: Apply ntnyq's naming conventions for variables, constants, functions, composables, classes, interfaces, type aliases, generics, files, and exported APIs. Use when naming or reviewing identifiers, public API names, constants, type names, or Chinese prompts such as "变量命名", "常量命名", "类型命名", "命名规范", or "取名".
+description: Apply ntnyq's naming conventions when choosing identifiers, reviewing names across a codebase, or implementing and verifying renames. Covers functions, Vue composables, variables, constants, TypeScript types, files, and public APIs.
 ---
 
 # Naming Style
 
-Use this skill when choosing, reviewing, or refactoring names. Prefer names that reveal domain intent and match nearby code over rigid global rules.
-
-**Core constraint:** Preserve domain meaning, nearby conventions, and public API
-stability; a naming task does not authorize an unrelated rename or breaking
-change.
-
-## Scope
-
-- Apply this skill to identifiers, file names, exported symbols, and deliberate
-  rename work.
-- Keep module placement, API behavior, and implementation architecture outside
-  this skill unless they directly determine the name.
+Choose the shortest name that lets a caller predict the value, operation, or
+side effect. Use the implementation and its consumers to establish meaning.
+Follow local conventions when several names express that meaning equally well.
 
 ## Workflow
 
-- [ ] Inspect nearby files and vocabulary before choosing or changing a name;
-      local convention wins.
-- [ ] Classify the symbol as public API, internal implementation, test-only,
-      UI-only, or generated.
-- [ ] Choose a domain-specific name with the appropriate verb, boolean prefix,
-      type suffix, casing, and file/export relationship.
-- [ ] For renames, update every in-scope reference and inspect the public API
-      impact before applying the change.
-- [ ] Run the delivery checks relevant to the affected surface.
+1. **Identify the task.** For a new name, recommend one spelling and show it in
+   use. For a review, give recommendations without editing. For an implementation,
+   apply only the requested changes and preserve any names marked for retention.
+2. **Trace the symbol.** For a repository review, inventory declarations by
+   package and symbol kind. Inspect each candidate's definition, callers, tests,
+   and peers. Check inputs, results, side effects, and failure cases. For a
+   type, inspect who constructs it and which members consumers use.
+3. **Check exposure.** Trace imports through package entries, subpaths, and
+   re-exports. Distinguish local bindings, shared internals, public names, and
+   externally defined keys. An export from a source file may be internal.
+   Leave generated and third-party declarations under their owners' control.
+4. **Compare candidates in context.** Read a call, condition, import, or type
+   signature with the proposed name. Use one term for the same concept across
+   packages. Qualify different roles that currently share a name. Keep the
+   existing spelling when the alternative adds no useful distinction.
 
-## Variables And Functions
+For close calls, compare the [worked examples](references/examples.md) for the
+relevant symbol kind. Check whether the same reason applies at this call site.
 
-- Use `camelCase` for variables, refs, computed values, functions, methods, and local helpers.
-- Prefer verb phrases for functions: `normalizeAttrName`, `matchesPattern`, `createAxiosClient`, `resolveOptions`, `getPendingKey`.
-- Prefer noun phrases for values: `stream`, `error`, `componentProps`, `pendingMap`, `constantRoutes`.
-- Use predicate prefixes such as `is*`, `has*`, `can*`, `should*`, and
-  `supports*`. A flag can use a plain adjective such as `enabled` when the
-  containing object supplies the context.
-- Use action prefixes consistently:
-  - `get*` for cheap retrieval or derived lookup.
-  - `set*` for assignment/mutation.
-  - `create*` for new instances.
-  - `resolve*` for turning user input/options into final config.
-  - `normalize*` for shape cleanup.
-  - `parse*` for syntax/string/data parsing.
-  - `format*` for display strings.
-  - `to*` for conversion.
-  - `use*` for Vue composables.
-- Avoid vague names such as `data`, `item`, `value`, `result`, `handler`, `helper`, `process`, and `utils` unless the scope is tiny and obvious.
+## Functions and predicates
+
+Use `camelCase` and a verb that describes the operation from the caller's
+perspective. Include the object or result when the receiver leaves it unclear.
+
+| Intent         | Naming rule                                                                                                                                                               |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Retrieval      | Use `get` for an accessor, `read` for reading a source or live state, and `find` for a search that can miss.                                                              |
+| Construction   | Use `create` for a new value or definition. Reserve `register`, `bind`, and `mount` for the corresponding side effects.                                                   |
+| Mutation       | Use `set` when the caller supplies a target state and `toggle` when each call inverts it. Name what changes, such as the selection or its contents.                       |
+| Interpretation | Use `parse` for syntax, `decode` for an encoding, `normalize` for a canonical shape, and `resolve` for applying defaults, rules, or context.                              |
+| Transformation | Use `compute` for a derived result, `map` for a correspondence, `to` plus the destination for conversion, and `format` for presentation.                                  |
+| Conditions     | Use `is` or `are` for state, `has` for presence, `can` for ability, `should` for a decision, and `supports` for a feature. Name the condition that makes the result true. |
+
+Name event handlers after the events they receive, such as `onCopyOrCut`.
+Name the operations they invoke after their effects, such as
+`deleteSelectedCellContents`. Keep established families such as `usePreferences`
+for Vue composables, `defineCommand` for declarations, and `gfmPlugin` for plugin
+factories. Keep local `open` and `close` when the owner is obvious.
+
+## Variables and parameters
+
+- Use `camelCase` noun phrases for values, refs, and computed values. Distinguish
+  one item, a collection, an identifier, and a count. Use `valueByKey` for a
+  lookup when direction matters. Apply predicate names to booleans, allowing
+  clear contextual flags such as `options.enabled`.
+- Include the relevant unit, coordinate space, or mathematical property when
+  confusion would change the calculation. Check the formula and the comparison
+  at the point of use. Keep conventional `x`, `y`, and `t` in short formulas.
+- Replace placeholders such as `data`, `item`, and `next` when several values
+  compete for that description. Distinguish nested callback parameters by role.
 
 ## Constants
 
-- Use `camelCase` for ordinary immutable values that behave like local variables.
-- Use `SCREAMING_SNAKE_CASE` for true constants: protocol strings, regex tables, prefix lengths, default option objects, maps, enum-like values, and values that must stand out.
-- Keep paired constants visually aligned by name, such as `V_BIND_PREFIX` and `V_BIND_PREFIX_LEN`.
-- Use `DEFAULT_*` for default config objects or fallback values.
-- Use `RE_*` or `r*` consistently with nearby regex naming. Prefer existing local style.
+- Use `SCREAMING_SNAKE_CASE` for fixed limits, protocol literals, stable keys,
+  defaults, patterns, and static lookup tables. A fixed object or a value derived
+  from other constants can qualify. Use `camelCase` for per-call results, refs,
+  and mutable caches even when declared with `const`.
+- Name the quantity and unit. Distinguish `DEFAULT_*` from `MIN_*` and `MAX_*`.
+  Prefer `RE_*` for regular expressions unless the project consistently uses
+  another convention such as `rPattern`.
+- Give related constants a shared stem. Look for an existing constant that
+  governs the same rule. Equal numeric values alone can be coincidental.
+  Separate extraction and deduplication proposals from simple renames.
 
 ## Types
 
-- Use `PascalCase` for interfaces, type aliases, classes, enums, and exported structural types.
-- Use descriptive suffixes:
-  - `Options` for user-provided configuration.
-  - `ResolvedOptions` for normalized config.
-  - `Result` for operation output.
-  - `Context` for callback/plugin/render context.
-  - `State` for mutable state.
-  - `Payload` for request or event payloads.
-  - `Config` for framework/client setup.
-- Prefer `UseXxxOptions` for composable options, matching `useXxx`.
-- Prefer domain names over generic names: `TableFetchParams`, `DetailRenderContext`, `RemoveAttrContext`.
-- Keep single-letter generics only for obvious local type transforms. Use meaningful names such as `Left`, `Right`, `Objects`, `Union`, or `Base` for exported utility types.
-- Avoid Hungarian-style prefixes except where the local project already uses them for domain models.
+Use `PascalCase` for interfaces, type aliases, classes, and enums. Name the
+domain concept first. Add a suffix when it distinguishes how the type is used.
 
-## Files And Exports
+| Role                | Naming rule                                                                                                                                                                                      |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Identity and lookup | Use `Id` for an identifier, `Key` for a lookup token, and `EventMap` for event names mapped to payload types.                                                                                    |
+| Configuration       | Use `Options` for caller input, `ResolvedOptions` after defaults, and `Config` for setup. Align `UsePreferencesOptions` with `usePreferences`. Qualify plugin-only options with `PluginOptions`. |
+| Lifetime            | Use `Context` for capabilities passed into an operation, `State` for evolving state, and `Snapshot` for a point-in-time view.                                                                    |
+| Behavior            | Use `Handler` for callbacks, `Provider` for an implementation supplying a capability, and `Controls` for a group of operations. Prefer role nouns such as `NodeRenderer` for callable types.     |
+| Data                | Use `Payload` for data sent with an event or request and `Result` for an operation's output. Name a stored subset precisely.                                                                     |
 
-- Match file names to the main export where that convention applies. Use
-  `useMediaStream.ts` for a composable and `types.ts` for grouped local types.
-  For framework-discovered files, follow the naming rules that determine routes,
-  entry points, or auto-imported names.
-- Use directory `index.ts` files for deliberate public aggregation, not as a dumping ground.
-- Prefer named exports. Default exports should follow framework or tooling conventions.
-- Keep public names stable, clear, and searchable.
+Use generic parameters such as `Plugin`, `Args`, or `Left` and `Right` when their
+roles matter to callers. Keep `T` for an obvious local transform. Avoid prefixes
+that merely repeat the declaration kind.
 
-## Anti-Patterns
+## Files and exports
 
-- Imposing a new naming system when nearby code already uses a coherent one.
-- Renaming exported, generated, or protocol-defined symbols as incidental cleanup.
-- Performing a broad vocabulary rewrite during a narrowly scoped change.
+Follow sibling casing and framework discovery rules. Match the main export when
+useful. Prefer one or two words when the directory supplies the domain, as in
+`document/parse.ts` or `composables/preferences.ts`. Keep `types.ts` for grouped
+types and `index.ts` for intentional aggregation. Prefer named exports unless
+the framework or repository expects a default.
 
-## Delivery Check
+## Review checks
 
-- Rename all references with tooling when possible.
-- Check tests, docs, snapshots, and export maps after public renames.
-- Run `pnpm lint`, `pnpm typecheck`, and targeted tests after non-trivial renames.
+- [ ] Verify each finding against a use site or test. Explain what a reader
+      could infer incorrectly and how the proposal fixes it.
+- [ ] For a broad review, group related changes by symbol kind and separate
+      public API changes. Rank misleading names ahead of consistency edits.
+      Give each proposal a stable number, location, current name, preferred
+      name, and reason. List names worth keeping with their rationale.
+- [ ] State the scope reviewed and any gaps. For a review-only request, stop
+      here. For a follow-up, match selected numbers to the original proposals.
+
+## Rename and verification
+
+- [ ] Follow the request and repository policy for public names. Preserve
+      existing public contracts by default. For an explicit migration without
+      compatibility aliases, update all in-scope consumers and drop the old name.
+- [ ] Use symbol-aware renaming where available. Update references, type imports,
+      re-exports, templates, tests, examples, JSDoc, and affected documentation
+      across languages. Regenerate derived files through their owning tools.
+- [ ] Search for both spellings and old paths. Check remaining matches individually
+      for intentional aliases, unrelated symbols, or historical records. Check
+      new names for collisions and shadowing.
+- [ ] Inspect the diff for behavior changes. Check object shorthand, serialized
+      fields, plugin IDs, routes, and package subpaths. Map a renamed binding
+      back to any required external key and verify a sample payload.
+- [ ] Revisit the case that motivated the rename. For example, set the same
+      flag twice to distinguish assignment from toggling, or count repeated
+      instances of a shared resource. Verify the name describes the result.
+- [ ] Run the repository's applicable formatting, lint, type-check, and focused
+      test commands. Run type checks directly. For changed package entries,
+      build and verify runtime exports and emitted declarations from each affected
+      entry. Check documentation builds or browser flows when affected.
+- [ ] Report the changes, public migration impact, intentional old names, and
+      checks actually run, including failures or skipped checks that matter.
