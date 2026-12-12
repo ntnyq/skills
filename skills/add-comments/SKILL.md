@@ -12,6 +12,9 @@ description: Add, review, or normalize source comments in JS, TS, MJS, MTS, TSX,
   Search for dotenv files separately within that scope so hidden and Git-ignored
   files such as `.env.local` and `.env.production.local` are included. Skip
   generated and vendored code in both searches.
+- Exclude test code from comment edits unless the user explicitly asks to
+  document it. This includes test helpers and inline tests, even in priority
+  paths.
 - Prioritize `**/{constants,utils,types}/**/*.{js,ts,mjs,mts,tsx,vue}` and
   `**/{constants,utils,types}.{js,ts,mjs,mts,tsx,vue}`, including root-level
   matches. Document each top-level object, constant, function, type alias, and
