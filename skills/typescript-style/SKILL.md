@@ -19,6 +19,10 @@ do not silence uncertainty with assertions or unrelated refactors.
 
 ## Workflow
 
+For review only, leave files unchanged. Report each finding with its location,
+trigger, evidence, impact, proposed fix and verification method. For requested
+changes, apply the relevant steps below and verify the result.
+
 - [ ] Inspect nearby code, configured tooling, public APIs, and external input
       boundaries before editing.
 - [ ] State the behavior and invariants that must remain true, including failure
@@ -34,7 +38,13 @@ do not silence uncertainty with assertions or unrelated refactors.
 - Prefer strict TypeScript and local inference. Add explicit public types where
   they stabilize the contract. Preserve intended literal types when declaring
   constants and use contextual typing for local callbacks.
-- Use `type` imports and exports for type-only symbols.
+- Use `type` imports and exports for type-only symbols. Inspect module
+  initialization and emitted JS before rewriting the last value import.
+  If a plugin registers on load, keep `import './register.js'` in order
+  alongside `import type { Plugin } from './register.js'`. Verify registration
+  runs once in the built application, including after tree shaking. See
+  [TypeScript 5 verbatimModuleSyntax](https://www.typescriptlang.org/tsconfig/verbatimModuleSyntax.html)
+  (checked 2026-12-13).
 - Prefer named exports for libraries and shared modules.
 - Keep modules small and cohesive. Split only when it improves reading, testing, or API boundaries.
 - Prefer early returns over nested conditionals.
@@ -48,7 +58,8 @@ do not silence uncertainty with assertions or unrelated refactors.
 ## Naming
 
 - Use descriptive names that encode domain intent, not implementation trivia.
-- Use `is*`, `has*`, `can*`, `should*` for booleans.
+- Prefer predicate names such as `isReady`, `hasItems`, `canEdit`, `shouldRetry`
+  and `supportsTouch`. Keep clear contextual flags such as `options.enabled`.
 - Use `to*`, `parse*`, `create*`, `resolve*`, `normalize*`, `format*`, `get*`, and `set*` consistently with behavior.
 - Avoid vague utility names such as `handleData`, `process`, `helper`, or `utils` when a domain verb is available.
 
@@ -73,8 +84,10 @@ do not silence uncertainty with assertions or unrelated refactors.
 
 - Add comments for contracts, domain meaning, invariants, and non-obvious flow;
   do not narrate syntax that the code already makes clear.
-- When a declaration needs JSDoc or TSDoc, use the multiline form even for a
-  single sentence:
+- Exclude tests, helpers for tests and inline tests from documentation edits
+  unless explicitly requested. Keep expression-level casts, tool directives
+  and line-sensitive comments intact, especially after `return` and `throw`.
+- Use multiline JSDoc or TSDoc for declaration and member documentation.
 
   ```ts
   /**
@@ -86,7 +99,7 @@ do not silence uncertainty with assertions or unrelated refactors.
   for focused documentation work when available.
 - Document top-level declarations in `constants`, `utils`, and `types` modules
   and each field of an interface in scope. Provide a JSDoc `@example` for
-  exported npm functions and public methods. Explain non-obvious workflow steps
+  functions and methods exposed through public npm entries. Explain non-obvious workflow steps
   and branches near the logic.
 - For an exported enum-like `as const` object, document the purpose of the
   collection and the domain meaning of each member declared directly in that

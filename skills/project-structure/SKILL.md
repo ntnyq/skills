@@ -19,6 +19,10 @@ structural convention only when it clarifies ownership or matches the repository
 
 ## Workflow
 
+For review only, leave files unchanged. Report each finding with its location,
+trigger, evidence, impact, proposed fix and verification method. For requested
+changes, apply the relevant steps below and verify the result.
+
 - [ ] Inspect `package.json`, workspace and framework config, the top-level tree,
       and sibling folders.
 - [ ] Classify the project and identify the narrowest owner for each affected file.
@@ -80,7 +84,9 @@ src/
 
 ## Nuxt App Layout
 
-Prefer Nuxt's `app/` structure when present:
+Inspect the Nuxt version, `rootDir`, `srcDir`, layer overrides, aliases and
+configured scan directories first. Follow the existing layout. In Nuxt 4
+the default application directory is `app/`.
 
 ```text
 app/
@@ -94,7 +100,17 @@ app/
   utils/
 ```
 
-- Follow Nuxt auto-import conventions.
+- Keep server handlers and server-only utilities in the configured `server/`.
+  Reserve root [shared/](https://nuxt.com/docs/4.x/directory-structure/shared)
+  for code usable by both the app and Nitro without Vue or server-only
+  dependencies. Keep UI-only sharing in the app. Put files served unchanged
+  in `public/`, preserving their URLs.
+- Check [composable scanning](https://nuxt.com/docs/4.x/directory-structure/app/composables#how-files-are-scanned)
+  (Nuxt 4, checked 2026-12-13). Default scanning covers the top level.
+  Moving `useInvoice.ts` into `app/composables/billing/` can hide it. For a
+  named export use `export { useInvoice } from './billing/useInvoice'` in
+  `app/composables/index.ts`, or extend existing `imports.dirs` narrowly.
+  Avoid registering the same name twice across layers and directories.
 - Keep app-level UI in `app/components`, route views in `app/pages`, shared composables in `app/composables`.
 - Put global CSS or Tailwind/UnoCSS entry files in `app/styles` or `assets/css` according to the repo.
 - Do not add `src/` beside `app/` unless the project already uses that split.
@@ -177,11 +193,15 @@ src/
 After moving files, run the relevant checks:
 
 - Confirm every affected file has one clear owner and no imports still reference
-  the old location.
+  the old location. Check aliases, dynamic imports, glob patterns, casing,
+  test mocks, asset URLs and workspace exports.
 - Check generated route paths, route names, and auto-imported names after
   moving framework-discovered files. Preserve the public names unless the
   requested change includes a rename.
+- In Nuxt, regenerate declarations with the project's prepare command. Check
+  the generated imports, routes and types for missing or duplicate names,
+  then exercise existing callers in the affected client and server contexts.
 - `pnpm lint`
-- `pnpm typecheck`
+- `pnpm typecheck` or its equivalent, run directly.
 - `pnpm test`
 - `pnpm build` when entry points, auto imports, routes, or package exports changed.

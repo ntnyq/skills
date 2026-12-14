@@ -1,6 +1,6 @@
 ---
 name: element-plus
-description: Apply ntnyq's Element Plus conventions when writing, refactoring, or reviewing Vue SFCs that use ElButton, ElDialog, ElInput, ElForm, ElTable, ElTableColumn, or related components. Use whenever Element Plus UI code, table columns, dialogs, form controls, or Chinese prompts such as "Element Plus 规范" and "表格列规范" are involved.
+description: Write or review Element Plus components, including ElDialog wrappers, ElForm validation and ElTable sorting. Apply when explicitly requested or confirmed by the target code, its wrappers or project dependencies. Exclude dialogs and forms built only with other UI kits such as Nuxt UI.
 ---
 
 # Element Plus
@@ -14,6 +14,10 @@ contracts; these conventions do not authorize replacing project wrappers or
 changing API values for display convenience.
 
 ## Workflow
+
+For review only, leave files unchanged. Report each finding with its location,
+trigger, evidence, impact, proposed fix and verification method. For requested
+changes, apply the relevant steps below and verify the result.
 
 - [ ] Inspect the Element Plus version, nearby components, global defaults,
       wrappers, icon system, UnoCSS/CSS setup, and tests.
@@ -46,24 +50,34 @@ changing API values for display convenience.
 
 ## Dialogs
 
-- In this house style, direct `ElDialog` usage opts into `append-to-body` and
-  `align-center`. When forwarding attributes with `v-bind`, place these fixed
-  props after the spread so forwarded values cannot override them accidentally.
+- Default new dialogs to `append-to-body` and `align-center`. Preserve supported
+  custom targets. Since Element Plus 2.4.3, [append-to](https://element-plus.org/en-US/component/dialog.html#attributes)
+  takes precedence over `append-to-body` (checked 2026-12-13). A forwarded
+  `appendTo: '#overlay'` still targets that element after a later `append-to-body`.
+- For a body-only contract, disable automatic [attribute fallthrough](https://vuejs.org/guide/components/attrs.html#disabling-attribute-inheritance)
+  and filter both `appendTo` and `append-to` from forwarded props and `$attrs`.
+  Forward supported attributes once. Put fixed props after the filtered
+  spread and keep model values and update listeners under the wrapper's control.
 - Verify teleport implications for scoped styles, focus, test mounting, and
   nested overlays before changing an existing dialog.
-- Use `defineModel<boolean>('visible', ...)` when the parent owns visibility.
-  Do not wrap that model in another toggle state.
+- In a dialog review, name the prop and update event at each boundary.
+  Explain which forwarded attributes reach the inner dialog, the effective
+  mount target and whether the contract permits a custom container. State
+  what would need filtering if the wrapper requires mounting to the body.
+- Check callers. Keep `modelValue` / `update:modelValue` for plain `v-model`
+  and `visible` / `update:visible` for `v-model:visible`. On Vue 3.4+ bind
+  `const open = defineModel<boolean>()` or `defineModel<boolean>('visible')`
+  respectively to the inner `<ElDialog v-model="open">`. On older versions
+  relay the prop and event explicitly. Keep a single visibility owner.
 - For local visibility, prefer the project's VueUse `useToggle` convention when
   VueUse is already available. Use `isVisible` for one surface and a specific
   `isXxxVisible`/`setIsXxxVisible` pair when several overlays coexist.
 - Keep a failed async confirmation open for retry. Close, notify success, and
   refresh only after the action succeeds.
 
-```vue
-<ElDialog v-bind="dialogProps" append-to-body align-center>
-  <!-- content -->
-</ElDialog>
-```
+For editable dialogs, follow the [form and close example](references/edit-dialog.md)
+for validation, retry, unsaved changes and focus restoration. Route footer
+cancel through the same check as `before-close`.
 
 ## Inputs And Forms
 
@@ -77,12 +91,15 @@ changing API values for display convenience.
   length limits, accepted file types, and server contract.
 - Keep complex payload construction, deep cloning, and API field conversion out
   of the template.
+- Map server field errors to the form model's `prop` paths. Show unmapped
+  failures at form level. Retain input on failure, clear stale errors on
+  correction and reset validation and draft state when reopening.
 
 ## Table Columns
 
 Every ordinary business column should declare:
 
-- a `label` and the original data `prop`;
+- a `label` and the row model's data `prop`;
 - an explicit `align` based on content semantics; and
 - either a numeric bound `:width` or `:min-width`.
 
@@ -101,8 +118,9 @@ width.
   universal requirements.
 - Do not add `show-overflow-tooltip` by default. Prefer an appropriate minimum
   width, a summary, a detail route, or a dedicated preview for long content.
-- For server sorting, use `sortable="custom"` and keep `prop` equal to the raw
-  API sort field even when the cell renders a formatted companion value.
+- For server sorting, use `sortable="custom"` and map row keys to allowed API
+  keys at the request boundary, e.g. `updatedAt` to `updated_at`. Clear the
+  sort key and direction on a null order or restore the specified default.
 - Keep status values in their original numeric/union form and compare them with
   constants. Numeric zero is a valid status and filter value.
 - Prefer API-provided formatted time fields or one shared formatter; do not
@@ -124,10 +142,10 @@ width.
 
 ## Delivery Check
 
-- Confirm forwarded attributes do not override fixed dialog behavior.
-- Confirm dialog focus, teleport styling, cancellation, failure, and success
-  paths in the browser.
+- Exercise both the actual parent binding and the rendered Teleport target.
+  Test the close icon, backdrop, Escape and footer cancel with unsaved data.
+  Check focus return, validation failure, server errors, retry and reopen.
 - Confirm each changed column has meaningful data semantics, alignment, width,
-  sorting, and empty-value rendering.
+  ascending, descending and cleared sorting, and empty-value rendering.
 - Run the project's lint and typecheck scripts and targeted tests. Verify the
   accessible names and test repeated submits during async form validation.

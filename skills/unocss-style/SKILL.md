@@ -1,9 +1,9 @@
 ---
-name: unocss
-description: Configure, write, migrate, or review UnoCSS utilities in Vue, Nuxt, Vite, JSX, and template code using ntnyq's conventions. Use whenever UnoCSS, uno.config, shortcuts, presets, variant groups, responsive utilities, arbitrary values, utility extraction, or migration from scoped CSS/media queries is involved.
+name: unocss-style
+description: Apply ntnyq's UnoCSS conventions to configuration, utilities, variants, extraction and production CSS. Use when the project uses UnoCSS or the user requests adopting or migrating to UnoCSS. Exclude Tailwind-only styling and generic breakpoint changes.
 ---
 
-# UnoCSS
+# UnoCSS Style
 
 Use this skill for intentional utility-first styling with UnoCSS. UnoCSS is
 preset-driven, so inspect the project's actual configuration before assuming
@@ -13,6 +13,10 @@ Wind syntax, Attributify, icons, typography, directives, or variant groups.
 extractors, shortcuts, and content pipeline can recognize.
 
 ## Workflow
+
+For review only, leave files unchanged. Report each finding with its location,
+trigger, evidence, impact, proposed fix and verification method. For requested
+changes, apply the relevant steps below and verify the result.
 
 - [ ] Inspect `uno.config.*` or `unocss.config.*`, integration plugins/modules,
       presets, transformers, theme, shortcuts, rules, safelist, and content globs.
@@ -83,7 +87,8 @@ the repository accepts the resulting syntax and build impact.
 - Use configured breakpoints for new layouts when they match the intended
   thresholds. Preserve existing thresholds and boundary behavior when migrating
   CSS. Keep the original query when the available variants express a different
-  boundary, and verify both sides of each migrated breakpoint.
+  boundary. For any changed breakpoint, compare the old and new layouts just
+  below, at and above both thresholds. Check computed spacing and visibility.
 
 ## Static Extraction
 
@@ -105,6 +110,26 @@ const toneClassMap = {
   add the smallest explicit safelist and verify the production output.
 - Dynamic business classes defined in ordinary CSS are not UnoCSS candidates and
   do not need safelisting.
+
+For example, build a Vue template containing `p-4`, `text-green-600` and
+`text-red-600` with Wind3. Move just the state classes to an imported
+`status.ts`. When the pipeline skips standalone TypeScript, opt in that file.
+
+```ts
+// @unocss-include
+export const statusClass = {
+  ok: 'text-green-600',
+  error: 'text-red-600',
+} as const
+```
+
+Compare the emitted CSS from clean production builds. Before the move, all
+three selectors should exist. An excluded map can leave only `.p-4`. After
+the fix, verify both state selectors and `.p-4` with their original rules.
+Check that another scanned file is not masking a missing candidate. For
+several maps, extend [content extraction](https://unocss.dev/guide/extracting)
+(UnoCSS 66, checked 2026-12-13) narrowly, preserving Vue and other existing
+patterns when replacing `content.pipeline.include`.
 
 ## Shortcuts And CSS Fallback
 

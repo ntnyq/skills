@@ -1,6 +1,6 @@
 ---
 name: vue-app
-description: Build, modify, review, or debug application-level Vue 3 features in ntnyq's preferred style. Use for Vue/Nuxt/Vite app flows, routing, state, framework config, or Chinese prompts such as "Vue app 开发", "Vue 应用", "Nuxt 应用", or "前端页面". Use vue-sfc-style instead for isolated .vue component conventions.
+description: Build, review or debug Vue 3 and Nuxt application flows, including route changes, stale requests, SSR hydration, state ownership and page-level forms. Use for Vue 应用 and Nuxt 页面. Exclude isolated SFC contracts, templates and slot types.
 ---
 
 # Vue App
@@ -14,20 +14,25 @@ requested user flow complete before introducing new abstractions or tools.
 
 - Apply this skill to application-level feature composition, routing, state,
   UI flows, framework config, and end-to-end behavior in Vue-based apps.
-- Use `vue-sfc-style` for detailed `.vue` contracts, reactivity, templates, and
-  styling. Keep published-library concerns outside this skill.
+- Use `vue-sfc-style` when changing component contracts, local reactivity,
+  templates or styling. Apply `element-plus` only for confirmed Element Plus UI.
+  Keep published-library concerns outside this skill.
 
 ## Focused References
 
-- Read [page architecture](references/page-architecture.md) when building or
-  reviewing route pages, CRUD flows, list/form/detail composables, tabs, or
-  multi-step forms.
+- Read [page architecture](references/page-architecture.md) for route reuse,
+  stale detail data, duplicate Nuxt hydration requests, cross-request state,
+  CRUD flows, list/form/detail composables, tabs or multi-step forms.
 - Read [browser runtime boundaries](references/browser-runtime.md) when using
   browser-only APIs in SSR-capable apps, using secure-context capabilities,
   generating client identifiers, or coordinating runtime logging with user-facing
   error notifications.
 
 ## Workflow
+
+For review only, leave files unchanged. Report each finding with its location,
+trigger, evidence, impact, proposed fix and verification method. For requested
+changes, apply the relevant steps below and verify the result.
 
 - [ ] Inspect package, workspace, framework, lint, and TypeScript config plus the
       affected routes, components, composables, stores, and tests.

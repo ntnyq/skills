@@ -1,6 +1,6 @@
 ---
 name: release-engineering
-description: Design, review, harden, or execute release workflows for npm packages and multi-platform artifacts. Use for release readiness, version/tag/dist-tag validation, GitHub Actions publishing, provenance, package packing, registry smoke tests, prereleases, stable promotion, bounded retries, or Chinese prompts such as "发布流程", "release 检查", "npm 发布", "预发布", or "发布验证". Do not use for ordinary CI-only changes or application deployment.
+description: Review release readiness or manage npm and multi-platform releases, registry verification, provenance, prereleases and promotion. Use for 发布前审查, npm 发布, tags and dist-tags. Exclude ordinary CI changes, library development, dependency upgrades and application deployment.
 ---
 
 # Release Engineering
@@ -23,19 +23,28 @@ version, registry, channel, and repository.
 
 ## Workflow
 
-- [ ] Inspect package manifests, workspace metadata, release scripts, workflows,
-      current branch and tags, and existing release documentation.
-- [ ] Identify the release mode and exact target: dry run, prerelease, stable
-      release, promotion, or recovery; record version, tag, dist-tag, registry, and
-      expected artifacts.
-- [ ] Run read-only readiness checks, build and pack the artifacts, and verify
-      their public entries, metadata, types, binaries, and platform packages.
-- [ ] Install and smoke-test the packed or published artifacts in an isolated
-      consumer project; use only bounded retries for known registry propagation.
-- [ ] For review or dry-run tasks, report readiness without external mutations.
-      For live execution, confirm the target matches existing authorization.
-      If authorization is missing or the target changed, obtain it before the
-      mutation. Execute the approved target once and verify its state.
+Choose the mode before running any project command. Inspect manifests,
+workspace config, branch, tags, CI and release documentation. Trace commands
+invoked by lifecycle hooks, including nested tasks, for uploads, pushes,
+tagging or other side effects. With [npm 11 lifecycle scripts](https://docs.npmjs.com/cli/v11/using-npm/scripts/)
+(checked 2026-12-13), even `npm pack --dry-run --offline` can run `prepack`,
+`prepare` and `postpack`. A `prepack` that calls an upload task must be
+identified before any trial.
+
+1. **Review only.** Leave files and external state unchanged. Use static
+   evidence or requested read-only registry queries. Skip install, build,
+   packing and project scripts. Report location, trigger, evidence, impact,
+   proposed fix, verification method and unverified gates. Stop here.
+2. **Dry run.** Use a disposable copy without publishing credentials or
+   external writes. Run only inspected, safe tasks. Where supported,
+   `--ignore-scripts` can help inspect the file list. Record any skipped
+   generation or tests and the resulting gaps. Never promote a partial build.
+3. **Execution.** Record the exact repository, registry, version, tag, channel
+   and artifacts. Apply the relevant gates, including isolated consumer tests.
+   Match each mutation to existing authorization. Obtain missing or changed
+   authorization before acting. Execute once and verify the resulting state.
+   For tag-only checks and promotion, inspect the existing release without
+   rebuilding it.
 
 ## Readiness Gates
 
@@ -51,11 +60,22 @@ version, registry, channel, and repository.
 - Test required peer dependencies, optional dependencies, CLIs, native bindings,
   WASM files, and sidecar packages according to the package contract.
 - Pin third-party GitHub Actions to full commit SHAs with readable version
-  comments. Keep job permissions minimal and use provenance or trusted
-  publishing when the repository supports it.
+  comments and keep job permissions minimal. Check [npm trusted publishing](https://docs.npmjs.com/trusted-publishers/)
+  requirements for the installed CLI, CI provider, runner and package
+  (checked 2026-12-13). OIDC authenticates the workflow. Separately verify
+  any provenance attestation against the archive digest, repository, commit
+  and workflow. Check provider and repository/package visibility support.
+  Record unavailable evidence and block promotion if required proof is missing.
+- For every archive record name, version, source commit, target platform,
+  filename, SHA-512 and consumer checks. Compute SRI as `sha512-` plus the
+  Base64 digest of the exact archive bytes. Revalidate after any rebuild.
 
 ## Registry And Promotion Checks
 
+- After publishing and before promotion, compare each npm archive's recorded
+  SRI with the exact version's `dist.integrity` on the intended registry.
+  Check other platform assets against their recorded digests. Stop on a
+  mismatch and investigate the source and build before any further mutation.
 - Check that the dist-tag points to the expected version on the intended
   registry. Install that exact version from the same registry in a clean
   temporary project and exercise representative public imports and commands.

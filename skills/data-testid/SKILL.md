@@ -1,6 +1,6 @@
 ---
 name: data-testid
-description: Design, add, migrate, or review stable frontend data-testid attributes and E2E selector contracts. Use whenever a task mentions test IDs, data-testid, page test hooks, Playwright/Cypress selectors, testability of lists/forms/dialogs/tabs, or flaky selectors, even when the user only asks to make a UI easier to test.
+description: Design or review frontend test IDs and stable E2E locators. Use for Playwright or Cypress selector failures such as targeting the wrong row after filtering, ambiguous controls or dialogs, and migrating test attributes. Exclude CI-only test changes.
 ---
 
 # Data Test IDs
@@ -24,8 +24,15 @@ position, styling, or user-facing copy.
 
 ## Workflow
 
+For review only, leave files unchanged. Report each finding with its location,
+trigger, evidence, impact, proposed fix and verification method. For requested
+changes, apply the relevant steps below and verify the result.
+
 - [ ] Inspect routes, feature/module ownership, component boundaries, existing
-      IDs, E2E locators, and the project's naming conventions.
+      IDs, E2E locators and the project's naming conventions. Check Playwright's
+      [testIdAttribute](https://playwright.dev/docs/locators#set-a-custom-test-id-attribute),
+      runtime overrides and Cypress custom commands. Reuse the configured
+      attribute (e.g. `data-pw`) and helpers throughout the change.
 - [ ] Choose one stable kebab-case scope for the page or independent panel.
 - [ ] Cover the root, primary regions, major actions, and ambiguous controls
       without annotating every DOM node.
@@ -88,6 +95,19 @@ These are coverage prompts, not a requirement to add every possible ID.
   pagination make positional selectors fragile.
 - When an accessible locator uniquely identifies the record and action, prefer
   it over adding another data attribute.
+- For a teleported dialog, find the trigger inside the intended panel and row,
+  then locate the visible dialog from the page or target container. Distinguish
+  concurrent dialogs by accessible name, content or stable instance scope.
+
+```ts
+const invoice = page.getByRole('row').filter({
+  has: page.getByRole('cell', { name: 'INV-42', exact: true }),
+})
+await invoice.getByRole('button', { name: 'Delete' }).click()
+const dialog = page.getByRole('dialog', { name: 'Delete invoice INV-42' })
+await dialog.getByRole('button', { name: 'Cancel' }).click()
+await expect(dialog).toBeHidden()
+```
 
 ## Component Boundaries
 
@@ -115,7 +135,9 @@ These are coverage prompts, not a requirement to add every possible ID.
 
 - Confirm each single-target locator resolves to one element in every relevant
   mounted state. For repeated rows and cards, verify the record locator and the
-  action locator within that record.
+  action locator within that record. Reorder and filter records, mount two
+  panels and reopen the dialog for another row. Verify the old target is
+  hidden or removed and other instances remain unaffected.
 - Confirm names express stable responsibility and contain no runtime identity.
 - Check list, empty, filtered, dialog, tab, and wizard states relevant to the
   changed flow.

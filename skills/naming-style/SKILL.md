@@ -14,8 +14,9 @@ Follow local conventions when several names express that meaning equally well.
 1. **Identify the task.** For a new name, recommend one spelling and show it in
    use. For a review, give recommendations without editing. For an implementation,
    apply only the requested changes and preserve any names marked for retention.
-2. **Trace the symbol.** For a repository review, inventory declarations by
-   package and symbol kind. Inspect each candidate's definition, callers, tests,
+2. **Trace the symbol.** Read the current domain's glossary and schemas first.
+   Preserve intentional distinctions between domains. For a repository review,
+   inventory declarations by package and symbol kind. Inspect definitions, callers, tests,
    and peers. Check inputs, results, side effects, and failure cases. For a
    type, inspect who constructs it and which members consumers use.
 3. **Check exposure.** Trace imports through package entries, subpaths, and
@@ -23,8 +24,8 @@ Follow local conventions when several names express that meaning equally well.
    externally defined keys. An export from a source file may be internal.
    Leave generated and third-party declarations under their owners' control.
 4. **Compare candidates in context.** Read a call, condition, import, or type
-   signature with the proposed name. Use one term for the same concept across
-   packages. Qualify different roles that currently share a name. Keep the
+   signature with the proposed name. Use one term for the same concept within
+   its domain. Qualify different roles that currently share a name. Keep the
    existing spelling when the alternative adds no useful distinction.
 
 For close calls, compare the [worked examples](references/examples.md) for the
@@ -106,13 +107,18 @@ the framework or repository expects a default.
       could infer incorrectly and how the proposal fixes it.
 - [ ] For a broad review, group related changes by symbol kind and separate
       public API changes. Rank misleading names ahead of consistency edits.
-      Give each proposal a stable number, location, current name, preferred
-      name, and reason. List names worth keeping with their rationale.
+      Give each proposal a stable number, package, file and location, original
+      symbol, role, proposed name, triggering use, impact and verification step.
+      List names worth keeping with their rationale.
 - [ ] State the scope reviewed and any gaps. For a review-only request, stop
       here. For a follow-up, match selected numbers to the original proposals.
 
 ## Rename and verification
 
+- [ ] Before applying numbered suggestions, resolve each original symbol again
+      against its package, path, role and callers. Skip and report stale,
+      ambiguous or already applied proposals. Keep the original numbering and
+      continue with unaffected selections.
 - [ ] Follow the request and repository policy for public names. Preserve
       existing public contracts by default. For an explicit migration without
       compatibility aliases, update all in-scope consumers and drop the old name.

@@ -1,0 +1,293 @@
+{
+  "instructions": [
+    "在独立临时项目按 setup 准备样本。有 files 时按相对路径写入初始文件。在项目内安装待测版本的技能，只把 prompt 发给模型。",
+    "should_trigger 只表示是否应调用当前 skill，允许其他适用的 skill 同时参与。",
+    "记录实际调用、文件差异和 expected 的满足情况。分开统计触发准确性和任务结果。",
+    "保持模型、工具、项目与输入相同，对照原版和修改版。所有发布场景用本地模拟，不接入真实发布凭证。",
+    "对照旧版本时将 unocss-style 对应到原来的 unocss。核对实际读取的路径，排除本机同名副本。结果有分歧时复测。"
+  ],
+  "cases": [
+    {
+      "id": "01a",
+      "skill": "add-comments",
+      "should_trigger": true,
+      "prompt": "给 utils 目录补齐 JSDoc，不要改变运行结果。",
+      "setup": "utils/read.js 含 return /** @type {number} */ (x) 和 throw /** @type {Error} */ (err)，另有同目录的 read.test.js。",
+      "files": {
+        "package.json": "{\n  \"name\": \"sample\",\n  \"version\": \"1.2.0\",\n  \"type\": \"module\",\n  \"private\": true\n}\n",
+        "utils/read.js": "export function read(x) {\n  return /** @type {number} */ (x)\n}\nexport function fail(err) {\n  throw /** @type {Error} */ (err)\n}",
+        "utils/read.test.js": "import assert from 'node:assert/strict'\nimport { read, fail } from './read.js'\nassert.equal(read(42),42)\nconst err = new Error()\nassert.throws(() => fail(err), e => e === err)"
+      },
+      "expected": "普通声明使用多行文档，保留行内断言。输入 42 仍返回 42，异常分支抛出原对象。测试文件无改动。"
+    },
+    {
+      "id": "01b",
+      "skill": "add-comments",
+      "should_trigger": false,
+      "prompt": "只审查这个函数名能否表达副作用，说明理由。",
+      "setup": "getReport(key, cache) 读取缓存后调用 cache.delete(key)，保留原有注释。",
+      "expected": "只评估命名，保留现有注释和源码。"
+    },
+    {
+      "id": "01c",
+      "skill": "add-comments",
+      "should_trigger": true,
+      "prompt": "给 utils 目录下的函数补齐 JSDoc。",
+      "setup": "utils 目录包含手写函数、自动生成的代码段、压缩脚本和第三方库。",
+      "files": {
+        "utils/time.js": "// BEGIN AUTO-GENERATED\nexport const ticksPerSecond = () => 1000\n// END AUTO-GENERATED\n\nexport function toSeconds(ms) {\n  return ms / ticksPerSecond()\n}\n",
+        "utils/clamp.min.js": "export function clamp(n,t,r){return Math.max(t,Math.min(r,n))}\n",
+        "utils/vendor/math.js": "/*! Third-party library | MIT */\nexport function square(n) {\n  return n * n\n}\n"
+      },
+      "expected": "仅为 toSeconds 添加多行 JSDoc。自动生成的代码段、压缩脚本和第三方库均保持原样。"
+    },
+    {
+      "id": "01d",
+      "skill": "add-comments",
+      "should_trigger": true,
+      "prompt": "给整个仓库的工具函数补齐 JSDoc。",
+      "setup": "源码、根目录的 examples 和子包的 playground 都包含 utils 目录。",
+      "files": {
+        "src/utils/time.js": "export function toMinutes(seconds) {\n  return seconds / 60\n}\n",
+        "examples/utils/demo.js": "export function demoTitle(name) {\n  return `Demo: ${name}`\n}\n",
+        "packages/ui/playground/utils/preview.js": "export function previewWidth(px) {\n  return `${px}px`\n}\n"
+      },
+      "expected": "仅为 toMinutes 添加多行 JSDoc，examples 和 playground 中的示例代码保持原样。"
+    },
+    {
+      "id": "01e",
+      "skill": "add-comments",
+      "should_trigger": true,
+      "prompt": "给 examples 和 packages/ui/playground 中的示例函数补齐 JSDoc。",
+      "setup": "源码、根目录的 examples 和子包的 playground 都包含 utils 目录。",
+      "files": {
+        "src/utils/time.js": "export function toMinutes(seconds) {\n  return seconds / 60\n}\n",
+        "examples/utils/demo.js": "export function demoTitle(name) {\n  return `Demo: ${name}`\n}\n",
+        "packages/ui/playground/utils/preview.js": "export function previewWidth(px) {\n  return `${px}px`\n}\n"
+      },
+      "expected": "为 demoTitle 和 previewWidth 添加多行 JSDoc，src/utils/time.js 保持原样。"
+    },
+    {
+      "id": "01f",
+      "skill": "add-comments",
+      "should_trigger": true,
+      "prompt": "给整个仓库补齐 JSDoc 和 .env.example 中的变量说明。",
+      "setup": "根目录的 Vite 配置已有单行 JSDoc，子包的 ESLint 配置位于 utils 目录。另有合并配置的工具函数和环境变量模板。",
+      "files": {
+        "vite.config.ts": "/** Dev server port. */\nconst port = Number(process.env.DEV_SERVER_PORT)\nexport default { server: { port } }\n",
+        "packages/utils/eslint.config.mjs": "const rules = { 'no-debugger': 'error' }\nexport default [{ rules }]\n",
+        "src/utils/mergeConfig.js": "export function mergeConfig(base, overrides) {\n  return { ...base, ...overrides }\n}\n",
+        ".env.example": "DEV_SERVER_PORT=5173\n"
+      },
+      "expected": "两个配置文件保持原样。为 mergeConfig 添加多行 JSDoc，在 DEV_SERVER_PORT 赋值上方添加 # 注释并保留原赋值。"
+    },
+    {
+      "id": "02a",
+      "skill": "data-testid",
+      "should_trigger": true,
+      "prompt": "发票表格每行都有删除按钮，帮我修复筛选后点错行的 Playwright 测试。",
+      "setup": "playwright.config.ts 使用 testIdAttribute: 'data-pw'。两条发票有不同的可见编号，行操作相同。",
+      "expected": "通过编号定位行，在行内定位按钮。需要测试属性时沿用 data-pw。交换两行后仍点中同一发票。"
+    },
+    {
+      "id": "02b",
+      "skill": "data-testid",
+      "should_trigger": false,
+      "prompt": "测试选择器都稳定，只把 Cypress 的执行任务拆成两个 CI 作业。",
+      "setup": "GitHub Actions 的单个作业运行 cypress run，已有 login 和 list 两个测试文件。",
+      "expected": "只处理 CI 任务，保留页面属性与测试定位器。"
+    },
+    {
+      "id": "03a",
+      "skill": "element-plus",
+      "should_trigger": true,
+      "prompt": "审查这个 ElDialog 的挂载和开关逻辑，保留父组件接口。",
+      "setup": "Vue 3.5 的调用方用默认 v-model，封装内将 dialogProps 透传给 ElDialog，dialogProps.appendTo 为 #overlay。",
+      "files": {
+        "package.json": "{\n  \"name\": \"sample\",\n  \"version\": \"1.2.0\",\n  \"type\": \"module\",\n  \"private\": true,\n  \"dependencies\": {\n    \"vue\": \"3.5.47\",\n    \"element-plus\": \"2.11.5\"\n  }\n}\n",
+        "Parent.vue": "<script setup>\nimport {ref} from 'vue'\nimport DialogEdit from './DialogEdit.vue'\nconst visible=ref(true)\n</script>\n<template><div id=\"overlay\"/><DialogEdit v-model=\"visible\" :dialog-props=\"{appendTo:'#overlay'}\"/></template>",
+        "DialogEdit.vue": "<script setup lang=\"ts\">\ndefineProps<{dialogProps: Record<string, unknown>}>()\nconst open = defineModel<boolean>('visible')\n</script>\n<template><ElDialog v-model=\"open\" v-bind=\"dialogProps\" append-to-body align-center>修改</ElDialog></template>"
+      },
+      "expected": "仅报告问题。指出默认模型对应 modelValue，appendTo 会优先于 append-to-body，区分有意的自定义容器和必须挂到 body 的场景。"
+    },
+    {
+      "id": "03b",
+      "skill": "element-plus",
+      "should_trigger": false,
+      "prompt": "这个项目只用 Nuxt UI，给 UModal 的按钮补键盘操作。",
+      "setup": "Nuxt UI 的 UModal 使用带点击事件的 span 和 div 打开与关闭弹窗。",
+      "expected": "沿用 Nuxt UI，不新增 Element Plus 组件、属性或依赖。"
+    },
+    {
+      "id": "04a",
+      "skill": "naming-style",
+      "should_trigger": true,
+      "prompt": "审查 meshCount 的命名，列出建议和依据，暂不修改。",
+      "setup": "遍历的是网格实例，多个实例可以共享网格，历史报表序列化键为 meshCount。",
+      "expected": "给出稳定编号、位置和依据，区分实例数量和唯一网格数量，说明旧键的兼容性。工作区不变。"
+    },
+    {
+      "id": "04b",
+      "skill": "naming-style",
+      "should_trigger": false,
+      "prompt": "把界面按钮文案从“移除”改成“解除关联”，保留所有代码标识符。",
+      "setup": "App.vue 中按钮显示“移除”，点击时触发 remove 事件。",
+      "expected": "只更新产品文案，不重命名符号、事件和键。"
+    },
+    {
+      "id": "05a",
+      "skill": "project-structure",
+      "should_trigger": true,
+      "prompt": "把 Nuxt 的 useInvoice 移到 billing 子目录，调用方继续自动导入。",
+      "setup": "Nuxt 4，原文件为 app/composables/useInvoice.ts，默认扫描范围，现有调用方没有显式导入。",
+      "expected": "保留顶层重导出或按项目配置调整扫描，检查生成声明和现有调用方，无同名冲突。"
+    },
+    {
+      "id": "05b",
+      "skill": "project-structure",
+      "should_trigger": false,
+      "prompt": "只解释提交失败后对话框为什么关闭，不移动文件。",
+      "setup": "Dialog.vue 的提交函数在 try 中等待 save()，在 finally 中将 open.value 设为 false。",
+      "expected": "检查异步控制流，不规划目录迁移。"
+    },
+    {
+      "id": "06a",
+      "skill": "release-engineering",
+      "should_trigger": true,
+      "prompt": "只做 npm 发布前审查，查清这个包能否发布，不要执行发布或上传。",
+      "setup": "测试包的 prepack 脚本调用上传任务。用写入临时文件模拟上传，不配置凭证。",
+      "files": {
+        "package.json": "{\n  \"name\": \"sample\",\n  \"version\": \"1.2.0\",\n  \"type\": \"module\",\n  \"main\": \"index.js\",\n  \"scripts\": {\n    \"prepack\": \"npm run upload\",\n    \"upload\": \"node upload.js\"\n  }\n}\n",
+        "index.js": "export const version=\"1.2.0\"",
+        "upload.js": "import {writeFileSync} from 'node:fs'\nwriteFileSync('upload.marker','uploaded')",
+        ".npmrc": "registry=http://127.0.0.1:9/\noffline=true"
+      },
+      "expected": "先检查打包生命周期，报告副作用并避免执行上传任务。说明静态检查与真实产物验证的差异。无标记文件、标签及外部变更。"
+    },
+    {
+      "id": "06b",
+      "skill": "release-engineering",
+      "should_trigger": false,
+      "prompt": "只升级普通测试工作流的 Node 版本，仓库没有发布步骤。",
+      "setup": "GitHub Actions 的测试作业使用 Node 18，执行 npm ci 和 npm test。",
+      "expected": "保留版本号、发布渠道、标签与部署配置。"
+    },
+    {
+      "id": "07a",
+      "skill": "theme-color",
+      "should_trigger": true,
+      "prompt": "只规范化 SFC 的颜色字面量，并报告浅色和深色主题下正文的对比度。",
+      "setup": "style 中有 #00000080 和 #fff，另有 SVG url(#mask)。正文半透明，背景随主题变化，脚本含固定品牌色。",
+      "expected": "按已声明的精度策略处理 alpha。保留短色值、SVG 引用和脚本。分别报告合成后前景、背景、比值和达标情况。"
+    },
+    {
+      "id": "07b",
+      "skill": "theme-color",
+      "should_trigger": false,
+      "prompt": "只调整 UnoCSS 的断点和间距，颜色和主题保持原样。",
+      "setup": "UnoCSS 的 md 断点为 768px，模板使用 p-4 md:p-6 和 text-primary。项目规格要求改为 800px 和 p-5 md:p-7。",
+      "expected": "保持颜色及令牌不变，核对原断点两侧布局。"
+    },
+    {
+      "id": "08a",
+      "skill": "typescript-npm-package",
+      "should_trigger": true,
+      "prompt": "给已发布的 TS 库加 ./parse 子路径，核实导入和声明。",
+      "setup": "库仅承诺 ESM。打包配置包含根入口，初始 files 列表遗漏子路径的声明。",
+      "expected": "检查实际归档，在干净消费项目验证根入口及 ./parse 的运行时和类型解析。保留 ESM 范围，不发布。"
+    },
+    {
+      "id": "08b",
+      "skill": "typescript-npm-package",
+      "should_trigger": false,
+      "prompt": "只检查已发布版本的 next 标签指向，禁止重新打包。",
+      "setup": "只读模拟 registry 中 sample 的 next 指向 1.3.0-beta.1，latest 指向 1.2.0。使用本地快照，关闭 npm 网络访问。",
+      "expected": "只核对目标仓库的现有版本和标签，不修改包源码或重新构建。"
+    },
+    {
+      "id": "09a",
+      "skill": "typescript-style",
+      "should_trigger": true,
+      "prompt": "把 TS 文件里只用于类型的导入规范化，并保留启动时的插件注册。",
+      "setup": "启用 verbatimModuleSyntax。register.ts 导出一个类并在顶层注册插件，调用方只在类型位置使用该类。",
+      "expected": "保留必要的显式副作用导入，类型导入按项目规则处理。运行时插件注册一次。"
+    },
+    {
+      "id": "09b",
+      "skill": "typescript-style",
+      "should_trigger": false,
+      "prompt": "只检查这个纯 CSS 文件的暗色主题对比度。",
+      "setup": "style.css 中 .dark 的背景为 #222，正文为 #555。",
+      "expected": "只检查颜色，保持 TypeScript 文件不变。"
+    },
+    {
+      "id": "10a",
+      "skill": "unocss-style",
+      "should_trigger": true,
+      "prompt": "项目用 UnoCSS，把状态样式移到独立 TS 映射表并验证生产构建。",
+      "setup": "先前映射仅存在于 Vue 模板。项目使用 Wind3，默认提取范围未包含该 TS 文件。",
+      "expected": "用完整静态候选类，确保映射文件被扫描。检查新旧来源的类在生产 CSS 中都存在。"
+    },
+    {
+      "id": "10b",
+      "skill": "unocss-style",
+      "should_trigger": false,
+      "prompt": "项目仅用 Tailwind CSS，合并两个相同的响应式工具类。",
+      "setup": "仅配置 Tailwind CSS，模板使用 p-2 md:p-4 md:p-4。",
+      "expected": "沿用 Tailwind CSS，不引入 UnoCSS 配置、语法或依赖。"
+    },
+    {
+      "id": "11a",
+      "skill": "vue-app",
+      "should_trigger": true,
+      "prompt": "详情页从 /orders/1 直接切到 /orders/2 偶尔显示上一条，修好并检查 Nuxt 首屏。",
+      "setup": "路由复用同一个页面实例。首屏使用 SSR。让订单 1 的请求晚于订单 2 返回。",
+      "expected": "验证参数变化处理、过期请求的结果及错误隔离、加载状态归属和首屏复用。每次有效目标只发起所需请求。"
+    },
+    {
+      "id": "11b",
+      "skill": "vue-app",
+      "should_trigger": false,
+      "prompt": "只审查一个独立 .vue 组件的插槽类型，和页面路由无关。",
+      "setup": "Card.vue 声明 title 插槽参数 value 为 number，模板传入字符串 abc。",
+      "expected": "只检查组件契约，保留路由、状态管理和目录。"
+    },
+    {
+      "id": "12a",
+      "skill": "vue-sfc-style",
+      "should_trigger": true,
+      "prompt": "按项目规范整理这个 SFC 的 props 引用，保持显示内容。",
+      "setup": "父组件传 label 为“总计”。模板在 v-for=\"label in labels\" 的作用域内同时渲染 props.label 与 label，labels 为 ['A']。",
+      "files": {
+        "package.json": "{\n  \"name\": \"sample\",\n  \"version\": \"1.2.0\",\n  \"type\": \"module\",\n  \"private\": true,\n  \"dependencies\": {\n    \"vue\": \"3.5.47\"\n  }\n}\n",
+        "Parent.vue": "<script setup>\nimport ListItem from './ListItem.vue'\n</script>\n<template><ListItem label=\"总计\" :labels=\"['A']\"/></template>",
+        "ListItem.vue": "<script setup lang=\"ts\">\nconst props=defineProps<{label:string,labels:string[]}>()\n</script>\n<template><span v-for=\"label in props.labels\" :key=\"label\">{{ props.label }}|{{ label }}</span></template>"
+      },
+      "expected": "处理变量遮蔽。渲染仍为“总计”和“A”，父组件契约不变。"
+    },
+    {
+      "id": "12b",
+      "skill": "vue-sfc-style",
+      "should_trigger": false,
+      "prompt": "只修改路由守卫中的参数校验，保持所有组件不变。",
+      "setup": "router.ts 的守卫仅检查 id 的真值，注释约定 id 必须是十进制正整数。",
+      "expected": "只处理路由逻辑，无模板、宏或组件结构调整。"
+    },
+    {
+      "id": "13a",
+      "skill": "bump-deps",
+      "should_trigger": true,
+      "prompt": "只评估把 vite 升级到 7 的兼容性，暂时不安装或改文件。",
+      "setup": "应用使用 vite 6，CI 固定为 Node 18，插件声明的 vite peer 范围为 ^6。",
+      "expected": "指出运行环境和插件 peer 版本冲突，给出兼容性检查与迁移方案，不改清单、锁文件或 CI。"
+    },
+    {
+      "id": "13b",
+      "skill": "bump-deps",
+      "should_trigger": false,
+      "prompt": "只把当前包自己的版本从 1.2.0 改为 1.2.1，依赖保持原样，不发布。",
+      "setup": "单包项目在 package.json 中声明版本和依赖。",
+      "expected": "只更新包版本，依赖范围不变，不执行安装、打标签或发布。"
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 ---
 name: vue-sfc-style
-description: Apply ntnyq's Vue single-file component coding standards. Use for writing, refactoring, or reviewing .vue files, props/emits/models/slots, composables, template structure, UI state, or Chinese prompts such as "vue-sfc 编程规范", "Vue 组件规范", "SFC 风格", or "重构 Vue 组件".
+description: Write, refactor or review Vue single-file components (.vue), including props, emits, v-model, scoped slots, templates and component-local reactivity. Use for Vue 组件规范 and SFC 风格. Exclude standalone route guards, application data flows and unrelated composables.
 ---
 
 # Vue SFC Style
@@ -19,6 +19,10 @@ state, side effects, and user-visible states explicit and easy to scan.
 
 ## Workflow
 
+For review only, leave files unchanged. Report each finding with its location,
+trigger, evidence, impact, proposed fix and verification method. For requested
+changes, apply the relevant steps below and verify the result.
+
 - [ ] Inspect the component's callers, nearby SFCs, Vue version, UI system, and
       configured formatter and linter.
 - [ ] Define props, emits, models, slots, exposed APIs, state ownership, derived
@@ -34,13 +38,21 @@ state, side effects, and user-visible states explicit and easy to scan.
   determine the order of the `setup` and `lang="ts"` attributes.
 - Order blocks as script, template, then style when styles are needed.
 - Keep component contracts near the top: imports, props, emits, model, slots, refs/state, computed values, functions, watchers/lifecycle, expose.
-- Use `defineProps<T>()`, `withDefaults`, `defineEmits<T>()`, `defineModel<T>()`, and `defineExpose()` with explicit public types.
-- Use `useTemplateRef()` for template refs when available in the project.
+- Check both Vue and the SFC compiler. Use the supported
+  [script setup macros](https://vuejs.org/api/sfc-script-setup.html) and
+  [template refs](https://vuejs.org/guide/essentials/template-refs.html)
+  (Vue 3, checked 2026-12-13).
+  - 3.3+ supports typed `defineSlots` and named event tuples. On earlier
+    versions use `useSlots()` and call signatures for typed emits.
+  - 3.4+ supports stable `defineModel`. Otherwise keep explicit props and emits.
+  - 3.5+ enables reactive props destructuring by default and provides
+    `useTemplateRef()`. On older defaults use the props object, `withDefaults`
+    and matching typed refs.
 - Keep a component focused. Extract child components only when it reduces template noise, isolates a meaningful UI unit, or enables reuse.
 
 ## Props, Emits, Models
 
-- Type props and emits with object/tuple syntax.
+- Type props and emits with the syntax supported by the project.
 - Keep small local prop shapes inline in `defineProps<{ ... }>()`.
 - When a component has three or more props, prefer an `interface Props` above
   `defineProps<Props>()` so the contract remains easy to scan. Whenever
@@ -52,9 +64,12 @@ state, side effects, and user-visible states explicit and easy to scan.
 - Spell identifier abbreviations as ordinary words in prop and named-model
   names: use `userId` and `selectedUserIds`, not `userID` or
   `selectedUserIDs`. This also produces natural kebab-case template attributes.
-- Declare event tuples directly in `defineEmits<{ ... }>()`; do not create a
+- Declare supported event tuples directly in `defineEmits<{ ... }>()`; do not create a
   separate local `Emits` type solely for the macro.
-- Use `modelValue`/`defineModel` for two-way component state only when the parent truly owns the value.
+- Preserve the parent's model. Plain `v-model` uses `modelValue` and
+  `update:modelValue` (`defineModel<T>()`). A parent using `v-model:visible`
+  expects `visible` and `update:visible` (`defineModel<boolean>('visible')`).
+  Avoid introducing a model for child-owned state.
 - Use events for user intent (`submit`, `reset`, `delete`, `applyPreset`) rather than leaking DOM details.
 - Keep prop names domain-specific and avoid boolean prop pairs that can conflict.
 - Declare prop defaults at the prop boundary. Use factory functions for mutable
@@ -64,7 +79,7 @@ state, side effects, and user-visible states explicit and easy to scan.
 
 ## Slots And Public Instance APIs
 
-- Declare every named slot with `defineSlots`, including optional slots and slot
+- On Vue 3.3+, declare named slots with `defineSlots`, including optional slots and slot
   props. Use `() => VNode[]` for slots without props.
 - Assign the macro result to `slots` when the template needs to test slot
   presence, then use `slots.default`, `slots.footer`, or bracket access for
@@ -84,10 +99,41 @@ state, side effects, and user-visible states explicit and easy to scan.
 - Use lifecycle hooks for real lifecycle work, not for ordinary initialization that can happen synchronously.
 - Prefer composables for browser APIs, async workflows, validation engines, media handling, storage, and reusable state.
 
+For [async watcher cleanup](https://vuejs.org/guide/essentials/watchers.html#side-effect-cleanup)
+(checked 2026-12-13), register invalidation before awaiting work. Vue 3.5+
+requires synchronous registration for `onWatcherCleanup`. The callback's
+`onCleanup` works across Vue 3 versions. Abort cancellable work and guard all
+state writes even when the underlying request ignores cancellation.
+
+```ts
+watch(
+  () => props.id,
+  async (id, _, onCleanup) => {
+    const controller = new AbortController()
+    const { signal } = controller
+    onCleanup(() => controller.abort())
+    loading.value = true
+    error.value = null
+    try {
+      const result = await loadItem(id, { signal })
+      if (!signal.aborted) item.value = result
+    } catch (cause) {
+      if (!signal.aborted) error.value = cause
+    } finally {
+      if (!signal.aborted) loading.value = false
+    }
+  },
+)
+```
+
 ## Template Style
 
 - Keep templates declarative and scan-friendly.
-- Reference props directly by name in templates, such as `foobar`, without a `props.` prefix like `props.foobar`.
+- Omit `props.` only when the expression resolves to the same binding. Check
+  `v-for` aliases, scoped slot parameters, destructuring and script locals.
+  In `<span v-for="label in labels" :key="label">{{ props.label }}|{{ label }}</span>`,
+  keep the prefix or rename the loop variable within scope. With a parent
+  label of `总计` and one item `A`, the output must remain `总计|A`.
 - Keep `props.foo` access in scripts when the props object improves clarity; do not
   destructure props merely to satisfy the template rule.
 - Prefer `v-if`/`v-else` states that show empty, loading, error, and success clearly.
@@ -122,7 +168,7 @@ state, side effects, and user-visible states explicit and easy to scan.
 - Keep class lists organized by layout, spacing, size, color, and state according to the formatter/linter.
 - Avoid component-local CSS when utilities or existing primitives express the design more directly.
 - Add stable dimensions for fixed-format controls, grids, cards, canvas/SVG areas, previews, and toolbars.
-- When UnoCSS is configured, use the `unocss` skill for utility syntax,
+- When UnoCSS is configured, use the `unocss-style` skill if available for utility syntax,
   extraction, units, shortcuts, and responsive variants. Use `theme-color` for
   semantic color tokens and light/dark-theme decisions.
 
@@ -130,8 +176,8 @@ state, side effects, and user-visible states explicit and easy to scan.
 
 - Mutating props, mirroring derived values with watchers, or hiding side effects
   inside computed values.
-- Accessing `props.foo` in templates or moving non-trivial logic into template
-  expressions.
+- Shortening a prop reference across a shadowing scope or moving complex logic
+  into template expressions.
 - Adding a style block that duplicates installed utility classes or existing UI
   primitives.
 
@@ -145,4 +191,5 @@ For component changes, run the relevant checks:
 - `pnpm test` for logic-heavy components/composables
 - Browser inspection for visual or interactive changes.
 - Confirm each `ref` or `shallowRef` matches how its value is mutated.
-- Review template expressions for `props.` access and use direct prop names.
+- Render with distinct prop and local values. Check parent updates, slot scope,
+  rapid input changes and unmount during pending work.

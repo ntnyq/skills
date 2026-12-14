@@ -1,0 +1,4 @@
+interface:
+  display_name: 'UnoCSS Style'
+  short_description: 'Apply ntnyq UnoCSS conventions'
+  default_prompt: 'Use $unocss-style to configure or review UnoCSS utilities in this project.'

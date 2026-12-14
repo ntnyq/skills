@@ -8,8 +8,9 @@ description: Plan or apply dependency upgrades in JavaScript and TypeScript proj
 ## Scope
 
 - For an assessment or upgrade plan, inspect versions and upstream changes
-  without editing files or running an install. For an upgrade, carry the change
-  through migration and verification.
+  without editing files or running an install. Report the affected declaration,
+  triggering version constraint, evidence, impact, remedy and verification
+  method. For an upgrade, carry the change through migration and verification.
 - For "all dependencies", inventory direct runtime, development, and optional
   dependencies at the root and in every workspace package. Respect narrower
   package filters, version limits, exclusions, and lockfile-only requests.

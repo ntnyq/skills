@@ -48,6 +48,50 @@ semantics even when the visual surface is not a table.
 - Preserve the repository's current URLs, aliases, names, menu behavior, and
   route metadata unless changing that contract is part of the task.
 
+For [Vue Router parameter changes](https://router.vuejs.org/guide/essentials/dynamic-matching.html#reacting-to-params-changes),
+the same instance can serve `/orders/1` and `/orders/2`. In a client-only
+flow, watch the relevant parameter or use an update guard with a separate
+initial load. Keep one trigger per change. Invalidate pending work even if
+the next ID fails validation. Clear the previous record before loading.
+
+```ts
+watch(
+  () => route.params.id,
+  id => loadOrderForRoute(id),
+  { immediate: true },
+)
+```
+
+Have the loader validate the ID and guard success, failure and loading
+cleanup by request identity. Delay order 1 until after order 2, then repeat
+with a late error. Only order 2 may affect the visible state.
+
+## Nuxt SSR And Hydration
+
+For [Nuxt 4 data fetching](https://nuxt.com/docs/4.x/getting-started/data-fetching)
+(checked 2026-12-13), use a reactive `useFetch` URL or a keyed `useAsyncData`
+handler returning a defined payload. After validating the single route ID,
+let Nuxt transfer the initial result to the client and track the URL.
+
+```ts
+const route = useRoute()
+const {
+  data: order,
+  status,
+  error,
+} = await useFetch(
+  () => `/api/orders/${encodeURIComponent(String(route.params.id))}`,
+)
+```
+
+Avoid a second mount fetch, an extra immediate watcher or a setup-only
+`$fetch` for that data. Include relevant resource and tenant identity in
+cache keys. Invalidate user-specific data on session changes. Keep user
+state in per-request app state or stores. Never retain it in a server module
+singleton or shared response cache. Check server and browser request counts
+through hydration, then render the same URL in two simultaneous sessions
+with distinct data and verify both HTML and payload isolation.
+
 ## Page Composables
 
 - Name page composables for the surface or stable responsibility, such as

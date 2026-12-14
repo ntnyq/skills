@@ -4,15 +4,33 @@ A curated collection of [Agent Skills](https://agentskills.io/home) reflecting [
 
 ## Installation
 
+Install individual skills in the current project, or select the entire collection.
+
 ```bash
+pnpx skills add ntnyq/skills --skill vue-app --skill vue-sfc-style
 pnpx skills add ntnyq/skills --skill='*'
 ```
 
-or to install all of them globally:
+Use `-g` to install globally.
 
 ```bash
 pnpx skills add ntnyq/skills --skill='*' -g
 ```
+
+### Migrating UnoCSS
+
+This repository's `unocss` is now `unocss-style` so it can coexist with
+[`antfu/skills`](https://github.com/antfu/skills). Install in the original
+scope, then check the list and the path loaded by `$unocss-style`.
+
+```bash
+pnpx skills add ntnyq/skills --skill unocss-style
+pnpx skills list
+```
+
+For global installs add `-g` to both commands. Update saved prompts and
+references to the personal conventions. Remove a stale `unocss` only after
+verifying its source is this repository. Keep the upstream skill intact.
 
 Learn more about the CLI usage at [skills](https://github.com/vercel-labs/skills).
 
@@ -28,9 +46,17 @@ Learn more about the CLI usage at [skills](https://github.com/vercel-labs/skills
 - [`theme-color`](./skills/theme-color/SKILL.md) - Preserve semantic frontend colors across themes.
 - [`typescript-npm-package`](./skills/typescript-npm-package/SKILL.md) - Create and maintain TypeScript npm packages with ntnyq defaults.
 - [`typescript-style`](./skills/typescript-style/SKILL.md) - Apply ntnyq TypeScript coding standards.
-- [`unocss`](./skills/unocss/SKILL.md) - Configure and write UnoCSS in ntnyq's preferred style.
+- [`unocss-style`](./skills/unocss-style/SKILL.md) - Configure and write UnoCSS in ntnyq's preferred style.
 - [`vue-app`](./skills/vue-app/SKILL.md) - Build Vue/Nuxt/Vite applications in ntnyq's preferred style.
 - [`vue-sfc-style`](./skills/vue-sfc-style/SKILL.md) - Apply ntnyq Vue single-file component standards.
+
+## Validation
+
+Run `pnpm check:skills` for metadata, links, the index and regression case
+coverage. Run `pnpm test` for the validator tests, `pnpm lint` for scripts
+and `pnpm format:check` for formatting. See [regression cases](./evals/cases.json)
+for paired prompts and expected outcomes. Test behavior in isolated projects
+using repository copies when changing discovery or workflows.
 
 ## License
 

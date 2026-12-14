@@ -15,6 +15,10 @@ explicitly requested.
 
 ## Workflow
 
+For review only, leave files unchanged. Report each finding with its location,
+trigger, evidence, impact, proposed fix and verification method. For requested
+changes, apply the relevant steps below and verify the result.
+
 - [ ] Locate global and local color tokens, theme selectors, component styles,
       utility-framework theme config, and script-side palettes.
 - [ ] Classify each color as semantic UI color, fixed brand/decorative color,
@@ -67,19 +71,39 @@ Use this order:
 
 When the task explicitly includes color-literal normalization:
 
-- Preserve RGB channels, alpha, token names, selectors, and style structure.
+- Preserve RGB channels, token names, selectors and style structure. Establish
+  whether alpha requires exact equality or the project accepts byte round trips.
 - Write opaque hex in lowercase. Preserve valid short hex such as `#fff`; do not
   expand it only for consistency.
-- Use `rgba(...)` for statically convertible alpha colors in this house style.
-  For a hex alpha byte, round to at most three decimals only if converting back
-  to the nearest byte gives the original value. For existing decimal alpha,
-  keep the original precision and remove trailing zeros.
+- Prefer `rgba(...)` for statically convertible alpha colors. For exact
+  preservation, keep the source when no exact decimal is available. With
+  byte precision, allow up to three decimals only if rounding the result times
+  255 restores the original byte. For [CSS hex alpha](https://www.w3.org/TR/css-color-4/#hex-notation),
+  `#00000080` has alpha `128/255`. The approximation `0.502` recovers byte 128.
+  Keep existing decimal precision, trimming only trailing zeros.
 - Treat an originally opaque color as opaque. Keep dynamic channels or alpha in
   their original form when a static conversion would change the value.
 - Preserve CSS keywords such as `transparent`, `white`, and `black` unless the
   task is a semantic-token migration rather than a format-only cleanup.
 - In a Vue SFC color-format task, limit edits to the style block unless the user
   also requested template, script, or palette changes.
+
+## Contrast
+
+For each theme and state, resolve the actual background first, including
+overlays. Composite translucent foregrounds over that background before
+calculating relative luminance. For gradients or images, check the lowest
+contrast under the content. Record effective foreground, background, state,
+ratio, threshold and result. Compare the unrounded ratio to the threshold.
+
+For WCAG 2.2 AA (checked 2026-12-13):
+
+- [Text](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html)
+  needs 4.5:1, or 3:1 for large text (18 pt or 14 pt bold and above).
+- [Required control boundaries, states and meaningful graphics](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html)
+  need 3:1 against adjacent colors. Account for exceptions such as inactive controls.
+- Check [non-color cues](https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html)
+  for status and errors. Report issues without redesigning a format-only task.
 
 ## Styling Boundaries
 
@@ -95,8 +119,8 @@ When the task explicitly includes color-literal normalization:
 
 - Replacing semantic backgrounds or text with a fixed palette value.
 - Creating a second token with the same meaning because its current value differs.
-- Changing hex length, RGB channels, alpha, or theme ownership during a
-  format-only refactor.
+- Changing the length of a literal retained as hex or exceeding the agreed
+  alpha precision during a format-only refactor.
 - Assuming CSS variables work in every chart, canvas, SVG, or SDK boundary.
 - Defining theme-specific overrides for a color that is supposed to remain fixed.
 

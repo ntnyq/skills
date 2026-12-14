@@ -14,7 +14,10 @@
     "cascaders",
     "dotenv",
     "effectful",
+    "esbuild",
+    "evals",
     "Iconify",
+    "labelledby",
     "Lucide",
     "Mditor",
     "Nuxt",
@@ -31,6 +34,7 @@
     "unrs",
     "vite",
     "vitepress",
-    "Vitest"
+    "Vitest",
+    "WCAG"
   ]
 }

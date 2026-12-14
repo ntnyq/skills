@@ -7,14 +7,26 @@ description: Add, review, or normalize source comments in JS, TS, MJS, MTS, TSX,
 
 ## Find Declarations to Document
 
+For review only, leave files unchanged. Report each finding with its location,
+trigger, evidence, impact, proposed fix and verification method. For requested
+changes, apply the relevant steps below and verify the result.
+
 - Use the requested files or repository scope. For a repository-wide pass, look
   for `.js`, `.ts`, `.mjs`, `.mts`, `.tsx`, `.vue`, `.env`, and `.env.*` files.
-  Search for dotenv files separately within that scope so hidden and Git-ignored
-  files such as `.env.local` and `.env.production.local` are included. Skip
-  generated and vendored code in both searches.
+  For dotenv, default to tracked templates such as `.env.example` and files
+  the user explicitly names. Include local, ignored or live configurations only
+  when requested.
+- Skip automatically generated content, minified or compressed content, and
+  vendored third-party code. Apply these exclusions to entire files and
+  individual sections, even in priority paths.
 - Exclude test code from comment edits unless the user explicitly asks to
   document it. This includes test helpers and inline tests, even in priority
   paths.
+- Skip example code under `**/examples/**` and `**/playground/**` unless the
+  user explicitly asks to document it. Apply this rule even in priority paths
+  and during repository-wide edits.
+- Skip JSDoc edits in configuration files, including `**/*.config.*`, even in
+  priority paths. The rules for `//` comments and dotenv `#` comments still apply.
 - Prioritize `**/{constants,utils,types}/**/*.{js,ts,mjs,mts,tsx,vue}` and
   `**/{constants,utils,types}.{js,ts,mjs,mts,tsx,vue}`, including root-level
   matches. Document each top-level object, constant, function, type alias, and
@@ -27,12 +39,13 @@ description: Add, review, or normalize source comments in JS, TS, MJS, MTS, TSX,
 
 ## Write JSDoc
 
-- Use multiline JSDoc for every `/** ... */` documentation block, even a
-  one-sentence description. Expand existing single-line JSDoc in place and
-  preserve its text, tags, and attachment. Keep expression annotations such as
-  `@type` casts immediately before the same parenthesized expression. In a
-  repository-wide pass, check for single-line JSDoc outside the priority paths
-  too.
+- Use multiline JSDoc for declaration and member documentation, even for one
+  sentence. Expand only those blocks, preserving their text, tags and attachment.
+- Leave expression annotations, tool directives and line-sensitive comments
+  untouched. Keep `return /** @type {number} */ (x)` and
+  `throw /** @type {Error} */ (err)` inline, including the original parentheses.
+  A [line break in a comment](https://tc39.es/ecma262/multipage/ecmascript-language-lexical-grammar.html#sec-comments)
+  can end the return statement or make the throw invalid.
 - Put new declaration and member documentation immediately above the declaration
   or member. Follow the surrounding language and punctuation. Explain the
   contract, units, sentinel values, or domain meaning a reader needs. For
@@ -54,13 +67,13 @@ description: Add, review, or normalize source comments in JS, TS, MJS, MTS, TSX,
 - Identify the package that owns each file. Use that package's manifest, public
   entry points, and publishing setup to distinguish npm libraries from apps and
   playgrounds. Make this decision independently for each workspace package.
-- In an npm library, give every exported function or method in scope at least one
-  `@example`, including default exports and exported arrow functions as well as
-  public methods of exported objects and classes. Follow local barrel re-exports
-  to the original declaration so the example lives with the implementation.
+- Trace the package's public root and subpaths through `exports` or legacy
+  entries and barrel re-exports. Add an `@example` at the implementation of
+  each reachable public function (including default and arrow exports) and
+  public method in scope. Skip exports confined to internal source modules.
 - Use a fenced `typescript` or `javascript` snippet with a real call and a
-  representative result or effect. Import from a verified public package entry
-  when available. Check the example against the signature and behavior, and
+  representative result or effect. Use the consumer-visible name and public
+  import path. Check the example against the signature and behavior, and
   update stale examples in place.
 
 ````ts
@@ -135,7 +148,11 @@ WORKER_POLL_INTERVAL_MS=5000
 Review the diff for declaration and field coverage, multiline JSDoc, accurate
 tags, and per-assignment dotenv comments. Keep the edit limited to comments and
 their whitespace. Preserve code behavior, existing tool directives, and Vue SFC
-structure. Run the repository's relevant format and lint checks. When editing
+structure. Check syntax and exercise affected return and throw paths, including
+the identity of the thrown object. For each edited dotenv file, compare the
+original and updated assignment text locally, including quoting, whitespace
+and multiline values. Check ignored files directly. Report only key names and
+counts, never values or raw diffs. Run the relevant format and lint checks. When editing
 type-bearing JSDoc, run the relevant type check directly and preserve its output
 and exit status. Report any required comments you could not finish from the
 available evidence.
