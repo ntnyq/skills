@@ -57,8 +57,8 @@ watch(
     session++
     if (!visible) return
     opener =
-      typeof document !== 'undefined' &&
-      document.activeElement instanceof HTMLElement
+      typeof document !== 'undefined'
+      && document.activeElement instanceof HTMLElement
         ? document.activeElement
         : null
     original = props.initialName

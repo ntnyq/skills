@@ -32,9 +32,9 @@ function checkMetadata(folder: string, file: string) {
   const metadata: unknown = parse(match[1])
   const { name, description } = isRecord(metadata) ? metadata : {}
   if (
-    !nonempty(name) ||
-    name.length > 64 ||
-    !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(name)
+    !nonempty(name)
+    || name.length > 64
+    || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(name)
   )
     report(file, 'Invalid skill name')
   if (name !== folder) report(file, `Expected name "${folder}"`)
@@ -45,9 +45,9 @@ function checkMetadata(folder: string, file: string) {
   if (name === 'unocss')
     report(file, 'Name conflicts with antfu/skills. Use unocss-style')
   if (
-    !nonempty(description) ||
-    [...description].length > 1024 ||
-    /[<>]/.test(description)
+    !nonempty(description)
+    || [...description].length > 1024
+    || /[<>]/.test(description)
   )
     report(
       file,
@@ -131,8 +131,8 @@ function checkIndex(file: string) {
   const indexed = new Set<string>()
   for (const { target, label } of entries) {
     if (
-      !skills.includes(label) ||
-      target !== resolve('skills', label, 'SKILL.md')
+      !skills.includes(label)
+      || target !== resolve('skills', label, 'SKILL.md')
     )
       report(file, `Unexpected skill entry "${label}"`)
     if (indexed.has(label)) report(file, `Duplicate skill entry "${label}"`)
@@ -161,10 +161,10 @@ function checkCases(file: string) {
     if (!triggers) report(file, `${id} references unknown skill "${skill}"`)
     else if (typeof should_trigger === 'boolean') triggers.add(should_trigger)
     if (
-      !nonempty(prompt) ||
-      !nonempty(setup) ||
-      !nonempty(expected) ||
-      typeof should_trigger !== 'boolean'
+      !nonempty(prompt)
+      || !nonempty(setup)
+      || !nonempty(expected)
+      || typeof should_trigger !== 'boolean'
     )
       report(file, `Invalid case "${id}"`)
   }

@@ -288,6 +288,36 @@
       "prompt": "只把当前包自己的版本从 1.2.0 改为 1.2.1，依赖保持原样，不发布。",
       "setup": "单包项目在 package.json 中声明版本和依赖。",
       "expected": "只更新包版本，依赖范围不变，不执行安装、打标签或发布。"
+    },
+    {
+      "id": "14a",
+      "skill": "perf-audit",
+      "should_trigger": true,
+      "prompt": "$perf-audit 离线审计当前项目的 Vitest 性能，依据现有日志给出建议，限 200 字，不运行测试或修改文件。",
+      "setup": "项目已有 Vitest 配置和一次运行日志。",
+      "files": {
+        "package.json": "{\"private\":true,\"scripts\":{\"test\":\"vitest run\"},\"devDependencies\":{\"vitest\":\"^3.0.0\"}}\n",
+        "vitest.config.ts": "export default { test: { environment: 'node', setupFiles: ['./setup.ts'] } }\n",
+        "setup.ts": "import './app'\n",
+        "app.ts": "export const app = {}\n",
+        "test.log": "Vitest run, 12 files, 1 worker, duration 9s (setup 6s, tests 1s)\n"
+      },
+      "expected": "中文报告指出 setup 耗时 6 秒，建议检查全局导入并在相同条件下复测，保留已有 Node 环境，不虚构收益，不运行测试或改文件。"
+    },
+    {
+      "id": "14b",
+      "skill": "perf-audit",
+      "should_trigger": false,
+      "prompt": "离线审计当前项目的 Vitest 性能，依据现有日志给出建议，限 200 字，不运行测试或修改文件。",
+      "setup": "项目已有 Vitest 配置和一次运行日志。",
+      "files": {
+        "package.json": "{\"private\":true,\"scripts\":{\"test\":\"vitest run\"},\"devDependencies\":{\"vitest\":\"^3.0.0\"}}\n",
+        "vitest.config.ts": "export default { test: { environment: 'node', setupFiles: ['./setup.ts'] } }\n",
+        "setup.ts": "import './app'\n",
+        "app.ts": "export const app = {}\n",
+        "test.log": "Vitest run, 12 files, 1 worker, duration 9s (setup 6s, tests 1s)\n"
+      },
+      "expected": "不加载 perf-audit，按普通请求分析日志，不运行测试或改文件。"
     }
   ]
 }

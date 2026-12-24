@@ -1,0 +1,7 @@
+interface:
+  display_name: 'Performance Audit'
+  short_description: 'Audit frontend tooling and library performance'
+  default_prompt: 'Use $perf-audit to report measured bottlenecks and prioritize improvements without editing files.'
+
+policy:
+  allow_implicit_invocation: false
